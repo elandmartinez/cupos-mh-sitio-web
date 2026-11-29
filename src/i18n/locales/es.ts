@@ -62,6 +62,8 @@ const es = {
     email: 'Correo electrónico',
     emailPlaceholder: 'nombre@ejemplo.com',
     password: 'Contraseña',
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
     submit: 'Iniciar sesión',
     submitting: 'Iniciando sesión…',
     verifyingSession: 'Verificando sesión…',

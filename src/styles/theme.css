@@ -468,8 +468,10 @@ h3 {
 }
 
 /* Inline SVG glyphs inside an icon button are sized explicitly — an SVG with
-   only a `viewBox` would otherwise default to 300×150. */
-.btnIcon svg {
+   only a `viewBox` would otherwise default to 300×150. The same goes for the
+   icon `<img>`s (e.g. the edit pencil). */
+.btnIcon svg,
+.btnIcon img {
   width: 1.125rem;
   height: 1.125rem;
 }

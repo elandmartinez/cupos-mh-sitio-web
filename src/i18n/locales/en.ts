@@ -52,6 +52,8 @@ const en: EsResources = {
     email: 'Email',
     emailPlaceholder: 'name@example.com',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     submit: 'Sign in',
     submitting: 'Signing in…',
     verifyingSession: 'Checking your session…',

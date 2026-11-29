@@ -16,6 +16,8 @@ import type { CustomArticleOrderWithTrack } from '../hooks/useCustomArticlesOrde
 // The create/edit modal (order + payments) is only reachable after a tap, so it
 // is split out of the section's first-load chunk.
 const CustomArticleOrderModal = lazy(() => import('./customArticleOrderModal'));
+// The read-only detail a card opens first, with the edit form reached from it.
+const CustomArticleDetailModal = lazy(() => import('./customArticleDetailModal'));
 
 /** A profile's human label for the filter and the card: name → email → id prefix. */
 function profileLabel(profile: Profile | undefined): string {
@@ -59,6 +61,9 @@ export default function CustomArticlesSection() {
 
   // `null` means "create"; an order means "edit" (see `usePresent`).
   const orderDialog = usePresent<CustomArticleOrderWithTrack | null>();
+
+  // Tapping a card opens the read-only detail; the edit form opens on top of it.
+  const detailDialog = usePresent<CustomArticleOrderWithTrack>();
 
   // Filter the list by client (`all` = every order).
   const [clientFilter, setClientFilter] = useState<string>('all');
@@ -121,6 +126,37 @@ export default function CustomArticlesSection() {
     orderDialog.close();
     setImageVersion((v) => v + 1);
   };
+
+  // Open the read-only detail and prefetch its money so the modal isn't empty.
+  const openDetail = (order: CustomArticleOrderWithTrack) => {
+    if (order.track) {
+      fetchPaymentsForTrack(order.track.id);
+      fetchExtraFeesForTrack(order.track.id);
+    }
+    detailDialog.open(order);
+  };
+
+  // The detail reads the live list instead of its own snapshot, so an edit saved
+  // from inside it is visible the moment the form closes. If its order is
+  // deleted (from the edit modal), it closes too rather than show a ghost.
+  const detailOrderId = detailDialog.value?.id ?? null;
+  const detailOrder =
+    detailOrderId == null
+      ? null
+      : orders.find((order) => order.id === detailOrderId) ?? detailDialog.value;
+
+  useEffect(() => {
+    if (
+      detailDialog.isPresent &&
+      detailOrderId != null &&
+      !orders.some((o) => o.id === detailOrderId)
+    ) {
+      detailDialog.close();
+    }
+    // `detailDialog` is a per-render object from `usePresent`; depend on its
+    // stable members instead so this only fires when the list actually changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders, detailOrderId]);
 
   return (
     <>
@@ -205,7 +241,7 @@ export default function CustomArticlesSection() {
                     className="card articleCard"
                     role="button"
                     tabIndex={0}
-                    onClick={() => orderDialog.open(order)}
+                    onClick={() => openDetail(order)}
                     onKeyDown={activateOnEnterOrSpace}
                     aria-haspopup="dialog"
                   >
@@ -278,6 +314,24 @@ export default function CustomArticlesSection() {
             {t('common.retry')}
           </button>
         </div>
+      )}
+
+      {/* The detail dialog is rendered before the edit form its own "edit" button
+          opens, so the form comes later in the document and is the one answering
+          Escape and Tab — the same nesting the product detail uses. */}
+      {detailOrder && (
+        <Suspense fallback={<SkeletonCard />}>
+          <CustomArticleDetailModal
+            order={detailOrder}
+            payments={detailOrder.track ? (paymentsByTrack[detailOrder.track.id] || []) : []}
+            extraFees={detailOrder.track ? (extraFeesByTrack[detailOrder.track.id] || []) : []}
+            imageVersion={imageVersion}
+            getSignedUrl={getSignedUrl}
+            onClose={detailDialog.close}
+            closing={detailDialog.isClosing}
+            onEdit={(order) => orderDialog.open(order)}
+          />
+        </Suspense>
       )}
 
       {orderDialog.isPresent && (

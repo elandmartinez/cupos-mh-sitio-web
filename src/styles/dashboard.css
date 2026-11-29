@@ -109,12 +109,18 @@
   gap: var(--space-8);
   margin-bottom: var(--space-24);
   border-bottom: 1px solid var(--color-border);
+  /* The three tab labels don't fit a phone in one line, so the strip scrolls
+     sideways (swipe) instead of squashing or clipping them. Scrollbars are
+     hidden globally; the half-visible last tab is the affordance. */
+  overflow-x: auto;
 }
 
 .tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 2.75rem;
   padding: 0 var(--space-16);
   /* Pull the tab's own border up one pixel so the active underline sits on the
@@ -752,6 +758,15 @@
   margin-bottom: var(--space-24);
 }
 
+/* The header's trailing cluster — the edit pencil beside the close button —
+   keeps the two icon buttons together so `space-between` splits title vs actions. */
+.formCardHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -1025,24 +1040,25 @@
   gap: var(--space-4) var(--space-12);
   width: 100%;
   background-color: var(--color-surface);
-  border: 0.5px solid lightgray;
+  border: 1px solid var(--color-border);
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
   transition: all var(--duration-slow) var(--ease-standard);
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 15px;
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-16);
 }
 
-/* A purchase row with a product thumbnail: the image stretches the full row
-   height on the left and everything else sits in a column to its right. */
+/* A purchase row with a product thumbnail. Mobile-first: the image stacks
+   full-width above the details (column); from 640px the image takes the left
+   edge and the details sit beside it (row). */
 .saleRowWithImage {
   flex-wrap: nowrap;
+  flex-direction: column;
   align-items: stretch;
   gap: var(--space-12);
-  min-height: 7rem;
 }
 
 /* An inset ring: the row is edge-to-edge, so an offset outline gets clipped. */
@@ -1128,19 +1144,20 @@
   border-radius: var(--radius-sm);
 }
 
-/* Product thumbnail on a purchase row — a full-height column on the left. */
+/* Product thumbnail on a purchase row — full width on a phone (stacked above
+   the details), a fixed-height column on the left from 640px up. */
 .saleMedia {
   flex: 0 0 auto;
-  width: 12rem;
-  align-self: stretch;
+  width: 100%;
   /* A gray "well" so the image area reads as distinct from the details. */
   background-color: var(--color-surface-sunken);
   padding: var(--space-8);
   border-radius: var(--radius-sm);
 }
 .saleImage {
+  display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
@@ -1170,13 +1187,6 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-16);
-}
-
-/* Two columns once there is room for them side by side. */
-@media (min-width: 780px) {
-  .articlesGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* The whole card is the control — tapping it opens the edit modal. Mirrors
@@ -1377,6 +1387,25 @@
   min-width: 9rem;
 }
 
+/* A section toolbar: a labelled search beside the section's primary action
+   (the admin panel's "Nuevo usuario" row). Stacks on a phone — search full
+   width over the button — then sits the two in one row from 480px up, the
+   same column→row rule the page header uses. */
+.sectionToolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-12);
+  margin-bottom: var(--space-12);
+}
+
+/* In a stacked toolbar the search field owns the full line; its own
+   `flex: 1 1 16rem` would otherwise read as a *height* basis in a column. */
+.sectionToolbar .searchField {
+  flex: none;
+  max-width: none;
+}
+
 /* Previous / status / Next bar under the order grid. */
 .paginationBar {
   display: flex;
@@ -1568,6 +1597,18 @@
   .pageHeaderActions {
     flex-shrink: 0;
   }
+
+  .sectionToolbar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-32);
+  }
+
+  .sectionToolbar .searchField {
+    flex: 1 1 16rem;
+    max-width: 16rem;
+  }
 }
 
 @media (min-width: 640px) {
@@ -1584,8 +1625,26 @@
     font-size: var(--text-3xl);
   }
 
-  .productsGrid {
+  .productsGrid,
+  .articlesGrid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* The sale row's thumbnail returns to the left edge and the details sit
+     beside it, restoring the row layout once there is room for both. */
+  .saleRowWithImage {
+    flex-direction: row;
+    min-height: 7rem;
+  }
+
+  .saleMedia {
+    width: 12rem;
+    align-self: stretch;
+  }
+
+  .saleImage {
+    height: 100%;
+    aspect-ratio: auto;
   }
 
   .modalOverlay {
@@ -1613,7 +1672,8 @@
     padding: var(--space-32) var(--space-32) var(--space-48);
   }
 
-  .productsGrid {
+  .productsGrid,
+  .articlesGrid {
     grid-template-columns: repeat(3, 1fr);
   }
 }

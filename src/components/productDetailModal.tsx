@@ -53,14 +53,25 @@ export default function ProductDetailModal({
     <Modal labelledBy="productDetailTitle" onClose={onClose} closing={closing}>
       <div className="formCardHeader">
         <h2 id="productDetailTitle">{product.name}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="btnIcon btnClose"
-          aria-label={t('common.close')}
-        >
-          ×
-        </button>
+        <div className="formCardHeaderActions">
+          <button
+            type="button"
+            onClick={() => onEdit(product)}
+            className="btnIcon"
+            aria-label={t('common.edit')}
+            aria-haspopup="dialog"
+          >
+            <img src="/edit-icon.png" alt="" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btnIcon btnClose"
+            aria-label={t('common.close')}
+          >
+            ×
+          </button>
+        </div>
       </div>
 
       <div className="productDetail">

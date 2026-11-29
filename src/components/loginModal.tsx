@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authRepository } from '../repositories/authRepository';
-import { LanguageSwitch } from './ui';
+import { LanguageSwitch, EyeIcon, EyeOffIcon } from './ui';
 import monsterHighLogo from '../../public/monster-high-logo.png';
 
 /**
@@ -13,6 +13,7 @@ export default function LoginModal() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -85,19 +86,30 @@ export default function LoginModal() {
             <label className="label" htmlFor="password">
               {t('auth.password')}
             </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              className="input"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={errorMsg ? true : undefined}
-              aria-describedby={errorMsg ? 'passwordError' : undefined}
-              required
-            />
+            <div className="passwordField">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                className="input"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={errorMsg ? true : undefined}
+                aria-describedby={errorMsg ? 'passwordError' : undefined}
+                required
+              />
+              <button
+                type="button"
+                className="passwordToggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+              </button>
+            </div>
             {/* A credentials failure belongs to the field it concerns — inline,
                 in place, with what to do next. Never a banner or a toast. */}
             {errorMsg && (
