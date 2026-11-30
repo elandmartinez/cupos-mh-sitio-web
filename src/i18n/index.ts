@@ -37,12 +37,26 @@ export {
 export type { AppLanguage } from './languages';
 
 /**
- * The browser's preference, or `undefined` where there is no `navigator` (Node,
- * the test runner, a stripped environment). i18next has no detector installed, so
- * this is the only source of that hint — pass it to `resolveLanguage`.
+ * The browser's preference, or `undefined` on the server. The check must be
+ * `window`, not `navigator`: Node 21+ ships a global `navigator` whose
+ * `language` is the *server's* locale, and letting that leak into the SSR makes
+ * the rendered HTML differ from the browser's first render (a hydration
+ * mismatch that unmounts the island and leaves it inert). i18next has no
+ * detector installed, so this is the only source of that hint — pass it to
+ * `resolveLanguage`.
  */
 function browserLanguage(): string | undefined {
-  return typeof navigator === 'undefined' ? undefined : navigator.language;
+  if (typeof window === 'undefined') return undefined;
+  return navigator.language;
+}
+
+/**
+ * The visitor's language (stored choice → browser hint), resolved and applied
+ * *after* hydration. Kept out of the initial `lng` so the first paint matches
+ * the SSR (`es`) and hydration never has to reconcile two languages.
+ */
+export function resolveVisitorLanguage(): AppLanguage {
+  return resolveLanguage(readRawStoredLanguage(), browserLanguage());
 }
 
 /**
@@ -60,10 +74,12 @@ function createInstance() {
       es: { translation: es },
       en: { translation: en },
     },
-    // The resolution order (stored → browser hint → `es`) belongs to
-    // `resolveLanguage`: defaulting "nothing stored" to `es` here would hide the
-    // hint and leave that rule as tested-but-unused code.
-    lng: resolveLanguage(readRawStoredLanguage(), browserLanguage()),
+    // Deterministic at first render: the SSR and the browser's first paint must
+    // agree, or React hydration aborts and leaves the island inert. The
+    // visitor's stored/browser language is resolved and applied after hydration
+    // (see `resolveVisitorLanguage` in `useLanguage`), so the static default
+    // stays `es` — matching the `lang="es"` the build bakes into the HTML.
+    lng: DEFAULT_LANGUAGE,
     fallbackLng: DEFAULT_LANGUAGE,
     supportedLngs: [...SUPPORTED_LANGUAGES],
     // React escapes interpolated values itself; escaping here would double-encode.
