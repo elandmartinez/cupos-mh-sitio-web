@@ -1,6 +1,6 @@
 # Cupos Sitio Web — Project Documentation
 
-> **Status:** work in progress · **Last documented:** 2026-11-27 · **Covers commit:** `f36b6a1` + the repository-layer, dashboard-sections, UXonFly design-system, reusable-primitives (`Button`, `CollapsibleCard`, `AddPurchaseModal`), motion (presence + fold hooks), product-card / product-detail-dialog passes, the `PROMPT-02` hardening pass (env guard, untracked artifacts, `404.astro`, `check`/`test` scripts), the **design-system primitives pass** (a `src/components/ui/` barrel, `Skeleton*` loading placeholders, lazily-loaded dialogs) and the **ES/EN i18n pass** (i18next singleton, locale files, `LanguageSwitch`, locale-aware formatters) — the last two are **in the working tree on top of `aab7385`, not yet committed**; plus the **AI-tooling cleanup** (removed `.claude/`/`.cline/`, relocated `.cursor/agents/` → `.agents/agents/`, deleted `uxonfly.md`); plus the **payment-totals pass** (no DB trigger — totals computed in `src/helpers/purchaseTotals.ts` and written via `clientsPurchasesRepository.updateTotals`), the **sales-row edit** navigation and the **first-name / social-media** fields; and the **roles pass** (DB + frontend: `profiles`, `clients_purchases.profile_id`, the polymorphic `purchases_payments` link, `custom_articles_orders` / `articles_orders_payment_track` with their CRUD, the `role`-branching `dashboardApp`, and the read-only `CustomerDashboard`); and the **admin tab-nav pass** (a `role="tablist"` two-tab strip — "Mis productos" / "Mis pedidos" — splitting products + their purchases from custom article orders); and the **custom-article image pass** (a `handmade-article-images` bucket, `customArticleImagesRepository` / `useCustomArticleImages` / `CustomArticleImage`, and an image field in the create/edit modal)
+> **Status:** work in progress · **Last documented:** 2026-11-30 · **Covers commit:** `f36b6a1` + the repository-layer, dashboard-sections, UXonFly design-system, reusable-primitives (`Button`, `CollapsibleCard`, `AddPurchaseModal`), motion (presence + fold hooks), product-card / product-detail-dialog passes, the `PROMPT-02` hardening pass (env guard, untracked artifacts, `404.astro`, `check`/`test` scripts), the **design-system primitives pass** (a `src/components/ui/` barrel, `Skeleton*` loading placeholders, lazily-loaded dialogs) and the **ES/EN i18n pass** (i18next singleton, locale files, `LanguageSwitch`, locale-aware formatters) — the last two are **in the working tree on top of `aab7385`, not yet committed**; plus the **AI-tooling cleanup** (removed `.claude/`/`.cline/`, relocated `.cursor/agents/` → `.agents/agents/`, deleted `uxonfly.md`); plus the **payment-totals pass** (no DB trigger — totals computed in `src/helpers/purchaseTotals.ts` and written via `clientsPurchasesRepository.updateTotals`), the **sales-row edit** navigation and the **first-name / social-media** fields; and the **roles pass** (DB + frontend: `profiles`, `clients_purchases.profile_id`, the polymorphic `purchases_payments` link, `custom_articles_orders` / `articles_orders_payment_track` with their CRUD, the `role`-branching `dashboardApp`, and the read-only `CustomerDashboard`); and the **admin tab-nav pass** (a `role="tablist"` two-tab strip — "Mis productos" / "Mis pedidos" — splitting products + their purchases from custom article orders); and the **custom-article image pass** (a `handmade-article-images` bucket, `customArticleImagesRepository` / `useCustomArticleImages` / `CustomArticleImage`, and an image field in the create/edit modal); and the **custom-order payment simplification** (binary paid flag + agreed price defaulting to 1000 — no small payments or extra charges for custom orders, with `status` / `extra_charges_total` / `client_gave_starter_payment` soft-retired)
 >
 > This document describes the project as it exists today: what it does, how it is
 > wired together, and what is still rough. Keep it updated as the app grows.
@@ -459,17 +459,20 @@ aggregate money fields `clients_purchases` holds inline.
 | `id` | bigint PK (identity) | |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz \| null | |
-| `is_fully_paid` | boolean \| null | |
-| `agreed_fees` | int4 \| null | |
-| `amount_paid_so_far` | bigint \| null | |
-| `status` | varchar \| null | |
-| `extra_charges_total` | bigint \| null | |
-| `client_gave_starter_payment` | boolean \| null | |
+| `is_fully_paid` | boolean \| null | the "Está pagado" flag (admin-set) |
+| `agreed_fees` | int4 \| null | the agreed price; defaults to 1000 when left blank |
+| `amount_paid_so_far` | bigint \| null | `agreed_fees` when paid, else `0` |
+| `status` | varchar \| null | **retired** (never written) |
+| `extra_charges_total` | bigint \| null | **retired** (never written) |
+| `client_gave_starter_payment` | boolean \| null | **retired** (never written) |
 | `article_order_id` | bigint \| null | FK → `custom_articles_orders.id`. |
 
-Money flow for a custom order: `custom_articles_orders` → (1:1)
-`articles_orders_payment_track` → (1:N) `purchases_payments`
-(`article_order_payment_track_id`).
+Money flow for a custom order is **binary**: `custom_articles_orders` → (1:1)
+`articles_orders_payment_track` holds one agreed price and one paid flag. Small
+payments and extra charges are no longer handled for custom orders — the
+`purchases_payments` / `purchases_extra_fees` rows on the `article_order_payment_track_id`
+side exist only for legacy orders (and, on the `client_purchase_id` side, for
+regular `clients_purchases`).
 
 ### No triggers — totals are app-owned
 
@@ -489,16 +492,27 @@ Two **auth-infra** functions *do* exist for the role split (they are not busines
 logic): `public.is_admin()` (security-definer, read by the RLS policies) and the
 `handle_new_user` trigger that creates a `profiles` row on signup. See `SCHEMA.md`.
 
-### Storage bucket `products-images`
+### Storage buckets & RLS (`products-images`, `handmade-article-images`)
 
-- **Private** bucket. File path **is the identity**: `` `${sanitized-name}-${productId}` ``
-  (see `getProductImagePath`). `sanitizeSegment` strips accents to ASCII, replaces
-  non-alphanumeric runs with `-`, trims dashes and lowercases.
-- Upload uses `upsert: true`, so re-uploading replaces the image in place.
-- Renaming a product moves the file (`storage.move`) to the new path; a
-  "not found" error is swallowed because a never-uploaded image is not a failure.
-- Deletes use `storage.remove`.
-- Read access is via `createSignedUrl(path, 3600)` (1-hour signed URLs).
+Both are **private**; reads go through `createSignedUrl(path, 3600)` (1-hour signed
+URLs). The storage RLS policies are what let a **customer** see images — the table
+RLS only hides *which rows* they can reach; the bucket policies let the signed URL
+resolve for the images they're allowed to see.
+
+- **`products-images`** — path is `` `${sanitized-name}-${productId}` ``
+  (`getProductImagePath`; `sanitizeSegment` strips accents to ASCII, replaces
+  non-alphanumeric runs with `-`, trims dashes, lowercases). Admins manage
+  (`is_admin()`); **any signed-in user reads** (`auth.uid() is not null`) — there's
+  no owner folder, and the `products` RLS already limits which products a customer
+  can name.
+- **`handmade-article-images`** — path is `` `${profileId}/${orderId}` `` (first
+  folder = owning profile, or `unowned` for a walk-in). Admins manage; **customers
+  read only their own folder** (`(storage.foldername(name))[1] = auth.uid()::text`).
+- Upload uses `upsert: true`; renames/owner-reassignments `storage.move` (a "not
+  found" is swallowed because a never-uploaded image is not a failure); deletes use
+  `storage.remove`.
+
+The exact policies (idempotent) live in `SCHEMA.md` §6.
 
 ## 10. Code reference
 
@@ -527,7 +541,7 @@ write stamps it explicitly.
 | `authRepository` | `supabase.auth` | `getSession`, `signInWithPassword`, `signOut`, `onAuthStateChange(cb)` → an unsubscribe function. |
 | `profilesRepository` | table `profiles` | `Profile`, `ProfileRole`, `findById`, `findMany` (admin-only via RLS) — the role source and the "link a customer" list. |
 | `customArticlesOrdersRepository` | table `custom_articles_orders` | `CustomArticleOrder`, `Create/Update/PatchCustomArticleOrderInput`, `find`, `findMany`, `create`, `update`, `updatePartial`, `delete`. |
-| `articlesOrdersPaymentTrackRepository` | table `articles_orders_payment_track` | `ArticleOrderPaymentTrack`, `Create/Update/Patch…Input`, `UpdateTrackTotalsInput`, `find`, `findByOrderId`, `findManyByOrderIds`, `create`, `updatePartial`, `updateTotals`, `delete`. |
+| `articlesOrdersPaymentTrackRepository` | table `articles_orders_payment_track` | `ArticleOrderPaymentTrack`, `Create/Patch…Input`, `find`, `findByOrderId`, `findManyByOrderIds`, `create`, `updatePartial`, `delete`. |
 
 Conventions worth knowing:
 
@@ -629,14 +643,14 @@ trigger. The caller passes the purchase's `agreed_fees` so the helper has the ba
 #### `useCustomArticlesOrders()` — `src/hooks/useCustomArticlesOrders.ts`
 
 The custom-orders feature for both roles. Returns `orders` (each with its 1:1
-`track`), `paymentsByTrack`, `loading`/`error`, and the actions: `fetchOrders`,
-`fetchPaymentsForTrack`, `addOrder` / `updateOrder` / `deleteOrder`, and
-`addPayment` / `deletePayment`. RLS scopes every read (a customer's `findMany`
+`track`), `loading`/`error`, and the actions `fetchOrders`, `addOrder` /
+`updateOrder` / `deleteOrder`. RLS scopes every read (a customer's `findMany`
 returns only *their* orders), so one hook serves the admin section and the
-read-only customer view. Payment mutations recompute the track's
-`amount_paid_so_far` / `is_fully_paid` and write them back — no trigger. Extra
-charges are a single aggregate (`extra_charges_total`), not itemized (a deferred
-decision).
+read-only customer view. Payment is **binary**: the form carries an `is_paid`
+flag plus an `agreed_fees` (defaulting to `DEFAULT_AGREED_FEES` = 1000 when
+blank); the hook writes `is_fully_paid = is_paid` and `amount_paid_so_far =
+is_paid ? agreed_fees : 0`. Small payments and extra charges are no longer
+handled for custom orders.
 
 #### `useProfiles()` — `src/hooks/useProfiles.ts`
 
@@ -1112,7 +1126,10 @@ Roughly in priority order:
 > has a "Pedidos personalizados" CRUD. **Remaining:** run the DB fixes in
 > `admin_customer_profile_handling_refactor.md` §1 (drop the `profile_id` defaults,
 > uppercase `is_admin()`, the polymorphic CHECK, RLS for the two new tables, the
-> `payments_select_own` fix, and the `handmade-article-images` bucket).
+> `payments_select_own` fix, and the `handmade-article-images` bucket) **plus the
+> customer read policies for both image buckets now documented in `SCHEMA.md` §6**
+> (the `products-images` authenticated-read policy and the
+> `handmade-article-images` select-own policy).
 
 1. **Security pass:** ✅ `.env` untracked. Still to do: enable/verify **RLS** on all
    three tables and the storage bucket, set the Supabase env vars on the Vercel

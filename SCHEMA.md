@@ -158,25 +158,29 @@ New in the website as its own list.
 
 ### Table `articles_orders_payment_track`
 
-Payment *state* for one custom article order (1:1 via `article_order_id`). Holds the
-same aggregate money fields `clients_purchases` holds inline.
+Payment *state* for one custom article order (1:1 via `article_order_id`). Payment is
+now **binary** — a paid flag plus one agreed price (defaulting to 1000) — so
+`status`, `extra_charges_total` and `client_gave_starter_payment` are **retired**
+(soft-dropped: the columns remain, but the app never writes them).
 
 | Column | Type | Notes |
 | :-- | :-- | :-- |
 | `id` | bigint PK (identity) | |
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz \| null | |
-| `is_fully_paid` | boolean \| null | |
-| `agreed_fees` | int4 \| null | |
-| `amount_paid_so_far` | bigint \| null | |
-| `status` | varchar \| null | |
-| `extra_charges_total` | bigint \| null | |
-| `client_gave_starter_payment` | boolean \| null | |
+| `is_fully_paid` | boolean \| null | the "Está pagado" flag (admin-set) |
+| `agreed_fees` | int4 \| null | the agreed price; defaults to 1000 when left blank |
+| `amount_paid_so_far` | bigint \| null | `agreed_fees` when paid, else `0` |
+| `status` | varchar \| null | **retired** (never written) |
+| `extra_charges_total` | bigint \| null | **retired** (never written) |
+| `client_gave_starter_payment` | boolean \| null | **retired** (never written) |
 | `article_order_id` | bigint \| null | FK → `custom_articles_orders.id` |
 
 **The custom-order money flow:** `custom_articles_orders` → (1:1)
-`articles_orders_payment_track` → (1:N) `purchases_payments` rows whose
-`article_order_payment_track_id` points at the track row.
+`articles_orders_payment_track`, which holds one agreed price and one paid flag.
+No small payments or extra charges are recorded for custom orders anymore; the
+`purchases_payments` / `purchases_extra_fees` rows on the
+`article_order_payment_track_id` side exist only for legacy orders.
 
 Migration for the creation-progress column:
 
@@ -215,11 +219,51 @@ Policies as dumped (all `PERMISSIVE`, applied to `public`):
 
 ---
 
-## 6. Storage bucket `products-images`
+## 6. Storage buckets & their RLS policies
 
-- **Private**; read via 1-hour signed URLs. File path is the identity:
-  `` `${sanitized-name}-${productId}` `` (the `image_path` columns are unused legacy).
+Both buckets are **private**; every read goes through `createSignedUrl` (1-hour
+signed URLs). The read policies below are what let a signed-in **customer** see
+images — without them `createSignedUrl` fails with an "object not found" style
+error and the app renders the "no image" placeholder.
+
+### `products-images`
+
+- File path is the identity: `` `${sanitized-name}-${productId}` `` (the
+  `image_path` columns are unused legacy).
 - Upload uses `upsert: true`; rename moves the file (`storage.move`); delete removes it.
+- Policies: admins manage (`is_admin()`); **any signed-in user reads** — product
+  images have no owner folder, so the read policy is authenticated-read; the
+  `products` table RLS already hides which products a customer can even name.
+
+```sql
+drop policy if exists products_images_admin_all on storage.objects;
+create policy products_images_admin_all on storage.objects
+  for all using (bucket_id = 'products-images' and public.is_admin());
+
+drop policy if exists products_images_read on storage.objects;
+create policy products_images_read on storage.objects
+  for select using (bucket_id = 'products-images' and auth.uid() is not null);
+```
+
+### `handmade-article-images`
+
+- File path is `` `${profileId}/${orderId}` `` (first folder = the owning profile,
+  or `unowned` for a walk-in), so customers read only their own folder.
+- Upload uses `upsert: true`; reassigning the owner moves the file (`storage.move`).
+- Policies: admins manage; **customers read only their own folder**.
+
+```sql
+drop policy if exists handmade_article_images_admin_all on storage.objects;
+create policy handmade_article_images_admin_all on storage.objects
+  for all using (bucket_id = 'handmade-article-images' and public.is_admin());
+
+drop policy if exists handmade_article_images_select_own on storage.objects;
+create policy handmade_article_images_select_own on storage.objects
+  for select using (
+    bucket_id = 'handmade-article-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+```
 
 ---
 

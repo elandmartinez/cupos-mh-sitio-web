@@ -233,6 +233,8 @@ const en: EsResources = {
     ownerAdmin: 'Admin',
     ownerCustomer: 'Customer',
     agreedPrice: 'Agreed price',
+    isPaid: 'Is paid',
+    agreedPriceHint: 'Defaults to 1000 if left empty.',
     starterPayment: 'The client made a starter payment',
     starterPaymentAmount: 'Starter payment amount',
     datePast: 'The date cannot be earlier than today',

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePresent } from '../hooks/usePresent';
 import { useFormatters } from '../hooks/useFormatters';
@@ -7,14 +7,12 @@ import Button from './button';
 import ConfirmModal from './confirmModal';
 import { DateInput, FieldError } from './ui';
 import type { Profile } from '../hooks/useProfiles';
-import type {
-  CustomArticleOrder,
-  CustomArticleOrderWithTrack,
-  CustomArticleOrderFormInput,
-  ArticleOrderPaymentTrack,
-  PurchaseExtraFee,
+import {
+  DEFAULT_AGREED_FEES,
+  type CustomArticleOrder,
+  type CustomArticleOrderWithTrack,
+  type CustomArticleOrderFormInput,
 } from '../hooks/useCustomArticlesOrders';
-import type { PurchasePayment } from '../hooks/usePurchasePayments';
 import { useCustomArticleImages } from '../hooks/useCustomArticleImages';
 import CustomArticleImage from './customArticleImage';
 
@@ -25,6 +23,9 @@ interface CustomArticleOrderModalProps {
   profiles: Profile[];
   onClose: () => void;
   closing?: boolean;
+  /** Called after a successful save, so the host can close this form *and* any
+   *  detail modal behind it and leave the operator back on the list. */
+  onSaved?: () => void;
   addOrder: (
     input: CustomArticleOrderFormInput
   ) => Promise<{ data: CustomArticleOrder | null; error: string | null }>;
@@ -33,27 +34,6 @@ interface CustomArticleOrderModalProps {
     input: CustomArticleOrderFormInput
   ) => Promise<{ data: CustomArticleOrderWithTrack | null; error: string | null }>;
   deleteOrder: (order: CustomArticleOrderWithTrack) => Promise<{ error: string | null }>;
-  paymentsByTrack: Record<number, PurchasePayment[]>;
-  fetchPaymentsForTrack: (trackId: number) => Promise<void>;
-  addPayment: (
-    track: ArticleOrderPaymentTrack,
-    amount: number
-  ) => Promise<{ updatedTrack: ArticleOrderPaymentTrack | null; error: string | null }>;
-  deletePayment: (
-    payment: PurchasePayment,
-    track: ArticleOrderPaymentTrack
-  ) => Promise<{ updatedTrack: ArticleOrderPaymentTrack | null; error: string | null }>;
-  extraFeesByTrack: Record<number, PurchaseExtraFee[]>;
-  fetchExtraFeesForTrack: (trackId: number) => Promise<void>;
-  addExtraFee: (
-    track: ArticleOrderPaymentTrack,
-    reason: string,
-    amount: number
-  ) => Promise<{ updatedTrack: ArticleOrderPaymentTrack | null; error: string | null }>;
-  deleteExtraFee: (
-    fee: PurchaseExtraFee,
-    track: ArticleOrderPaymentTrack
-  ) => Promise<{ updatedTrack: ArticleOrderPaymentTrack | null; error: string | null }>;
 }
 
 interface OrderFormState {
@@ -61,52 +41,40 @@ interface OrderFormState {
   description: string;
   date_to_deliver: string;
   profile_id: string;
-  agreed_fees: number;
+  /** `null` means "left blank" → the hook applies the 1000 default. */
+  agreed_fees: number | null;
+  is_paid: boolean;
   creation_progress: number;
-  client_gave_starter_payment: boolean;
-  starter_payment_amount: number;
 }
 
 /** Per-field validation messages, keyed by form field name. */
 interface FormFieldErrors {
   date_to_deliver?: string;
   agreed_fees?: string;
-  starter_payment_amount?: string;
   profile_id?: string;
 }
 
 /**
- * The one modal for a custom article order: the order + money form, and (when
- * editing) the payment and extra-charge management against its
- * `articles_orders_payment_track`. Extra charges are itemized (reason + amount)
- * and only apply once the order has started — so they live in the edit view, not
- * the create form.
+ * The one modal for a custom article order: the order form plus a binary
+ * payment state — an "Está pagado" checkbox and an agreed price (default 1000).
+ * Small payments and extra charges are no longer handled for custom orders, so
+ * there is no payment/fee management here.
  */
 export default function CustomArticleOrderModal({
   order = null,
   profiles,
   onClose,
   closing = false,
+  onSaved,
   addOrder,
   updateOrder,
   deleteOrder,
-  paymentsByTrack,
-  fetchPaymentsForTrack,
-  addPayment,
-  deletePayment,
-  extraFeesByTrack,
-  fetchExtraFeesForTrack,
-  addExtraFee,
-  deleteExtraFee,
 }: CustomArticleOrderModalProps) {
   const { t } = useTranslation();
-  const { formatCurrency, formatDate } = useFormatters();
+  const { formatDate } = useFormatters();
   const isEditing = order != null;
   const titleId = useId();
 
-  const [currentTrack, setCurrentTrack] = useState<ArticleOrderPaymentTrack | null>(
-    order?.track ?? null
-  );
   // The live order, so a second save (without reopening) shifts the *latest*
   // delivery date — not the snapshot the modal opened with.
   const [currentOrder, setCurrentOrder] = useState<CustomArticleOrderWithTrack | null>(order);
@@ -115,26 +83,15 @@ export default function CustomArticleOrderModal({
     description: order?.description ?? '',
     date_to_deliver: order?.date_to_deliver ?? '',
     profile_id: order?.profile_id ?? '',
-    agreed_fees: order?.track?.agreed_fees ?? 0,
+    agreed_fees: order?.track?.agreed_fees || null,
+    is_paid: order?.track?.is_fully_paid ?? false,
     creation_progress: order?.creation_progress ?? 0,
-    client_gave_starter_payment: order?.track?.client_gave_starter_payment ?? false,
-    starter_payment_amount: 0,
   }));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
 
-  const [paymentFormOpen, setPaymentFormOpen] = useState(false);
-  const [paymentAmount, setPaymentAmount] = useState(0);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
-
-  const [extraFeeFormOpen, setExtraFeeFormOpen] = useState(false);
-  const [extraFeeReason, setExtraFeeReason] = useState('');
-  const [extraFeeAmount, setExtraFeeAmount] = useState(0);
-
   const deleteOrderDialog = usePresent<CustomArticleOrderWithTrack>();
-  const deletePaymentDialog = usePresent<PurchasePayment>();
-  const deleteExtraFeeDialog = usePresent<PurchaseExtraFee>();
 
   // Image handling (mirrors the product form): a pending selection for upload,
   // plus the current image shown in edit mode.
@@ -144,23 +101,14 @@ export default function CustomArticleOrderModal({
   const [currentImageVisible, setCurrentImageVisible] = useState(true);
   const [imageVersion, setImageVersion] = useState(0);
 
-  // Lazily load the order's payments and extra fees on first open for edit.
-  useEffect(() => {
-    if (order?.track) {
-      fetchPaymentsForTrack(order.track.id);
-      fetchExtraFeesForTrack(order.track.id);
-    }
-  }, [order, fetchPaymentsForTrack, fetchExtraFeesForTrack]);
-
   const toInput = (): CustomArticleOrderFormInput => ({
     name: form.name,
     description: form.description,
     date_to_deliver: form.date_to_deliver,
     profile_id: form.profile_id || null,
     agreed_fees: form.agreed_fees,
+    is_paid: form.is_paid,
     creation_progress: form.creation_progress,
-    client_gave_starter_payment: form.client_gave_starter_payment,
-    starter_payment_amount: form.starter_payment_amount,
   });
 
   /** Drop a field's error once the user edits it, so the message clears as they fix it. */
@@ -188,26 +136,25 @@ export default function CustomArticleOrderModal({
       }
     }
 
-    if (Number.isNaN(form.agreed_fees) || form.agreed_fees < 0) {
+    if (form.agreed_fees != null && (Number.isNaN(form.agreed_fees) || form.agreed_fees < 0)) {
       errors.agreed_fees = t('customOrders.priceMin');
-    }
-
-    if (form.client_gave_starter_payment && form.starter_payment_amount > form.agreed_fees) {
-      errors.starter_payment_amount = t('customOrders.starterPaymentMax');
     }
 
     return errors;
   };
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleTextChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
-    const numeric =
-      name === 'agreed_fees' ||
-      name === 'creation_progress' ||
-      name === 'starter_payment_amount';
-    setForm((prev) => ({ ...prev, [name]: numeric ? (value ? parseInt(value, 10) : 0) : value }));
-    if (name === 'agreed_fees' || name === 'starter_payment_amount' || name === 'profile_id') {
-      clearFieldError(name);
+    if (name === 'agreed_fees') {
+      setForm((prev) => ({ ...prev, agreed_fees: value === '' ? null : parseInt(value, 10) }));
+      clearFieldError('agreed_fees');
+    } else if (name === 'creation_progress') {
+      setForm((prev) => ({ ...prev, creation_progress: value ? parseInt(value, 10) : 0 }));
+    } else {
+      setForm((prev) => ({ ...prev, [name]: value }));
+      if (name === 'profile_id') clearFieldError('profile_id');
     }
   };
 
@@ -249,10 +196,10 @@ export default function CustomArticleOrderModal({
         }
 
         setCurrentOrder(result.data);
-        setCurrentTrack(result.data.track);
       }
-      if (currentOrder.track) fetchPaymentsForTrack(currentOrder.track.id);
-      // Stay open so the operator can keep managing payments after editing.
+      // Close the form (and, via the host's `onSaved`, any detail modal behind
+      // it) so the operator lands back on the list they were viewing.
+      onSaved?.();
       return;
     }
 
@@ -266,76 +213,6 @@ export default function CustomArticleOrderModal({
       await uploadImage(result.data, pendingImage);
     }
     onClose();
-  };
-
-  const handlePaymentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!currentTrack) return;
-    const remaining = totalOwed - (currentTrack.amount_paid_so_far ?? 0);
-    if (paymentAmount > remaining) {
-      setPaymentError(t('payments.exceedsBalance'));
-      return;
-    }
-    const { updatedTrack, error: paymentError } = await addPayment(currentTrack, paymentAmount);
-    if (paymentError) {
-      setError(paymentError);
-      return;
-    }
-    if (updatedTrack) setCurrentTrack(updatedTrack);
-    setPaymentAmount(0);
-    setPaymentFormOpen(false);
-  };
-
-  const handleDeletePayment = async (payment: PurchasePayment) => {
-    if (!currentTrack) return;
-    const { updatedTrack, error: paymentError } = await deletePayment(payment, currentTrack);
-    if (paymentError) {
-      setError(paymentError);
-      return;
-    }
-    if (updatedTrack) setCurrentTrack(updatedTrack);
-  };
-
-  const handleExtraFeeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!currentTrack) return;
-    const { updatedTrack, error: feeError } = await addExtraFee(
-      currentTrack,
-      extraFeeReason,
-      extraFeeAmount
-    );
-    if (feeError) {
-      setError(feeError);
-      return;
-    }
-    if (updatedTrack) setCurrentTrack(updatedTrack);
-    setExtraFeeReason('');
-    setExtraFeeAmount(0);
-    setExtraFeeFormOpen(false);
-  };
-
-  const handleDeleteExtraFee = async (fee: PurchaseExtraFee) => {
-    if (!currentTrack) return;
-    const { updatedTrack, error: feeError } = await deleteExtraFee(fee, currentTrack);
-    if (feeError) {
-      setError(feeError);
-      return;
-    }
-    if (updatedTrack) setCurrentTrack(updatedTrack);
-  };
-
-  const handleConfirmDeletePayment = async () => {
-    const payment = deletePaymentDialog.value;
-    if (!payment) return;
-    deletePaymentDialog.close();
-    await handleDeletePayment(payment);
-  };
-
-  const handleConfirmDeleteExtraFee = async () => {
-    const fee = deleteExtraFeeDialog.value;
-    if (!fee) return;
-    deleteExtraFeeDialog.close();
-    await handleDeleteExtraFee(fee);
   };
 
   const handleConfirmDeleteOrder = async () => {
@@ -374,16 +251,7 @@ export default function CustomArticleOrderModal({
     bumpImageVersion();
   };
 
-  const payments = currentTrack ? (paymentsByTrack[currentTrack.id] || []) : [];
-  const extraFees = currentTrack ? (extraFeesByTrack[currentTrack.id] || []) : [];
-  const totalOwed = (currentTrack?.agreed_fees ?? 0) + (currentTrack?.extra_charges_total ?? 0);
-  const progressPct = totalOwed
-    ? Math.min(100, Math.round(((currentTrack?.amount_paid_so_far ?? 0) / totalOwed) * 100))
-    : 0;
-
   const orderToDelete = deleteOrderDialog.value;
-  const paymentToDelete = deletePaymentDialog.value;
-  const extraFeeToDelete = deleteExtraFeeDialog.value;
 
   return (
     <>
@@ -537,12 +405,13 @@ export default function CustomArticleOrderModal({
               name="agreed_fees"
               inputMode="numeric"
               step="1"
-              value={form.agreed_fees || ''}
+              value={form.agreed_fees ?? ''}
               onChange={handleTextChange}
               className="input"
               aria-invalid={fieldErrors.agreed_fees ? true : undefined}
               aria-describedby={fieldErrors.agreed_fees ? `${titleId}-fees-error` : undefined}
             />
+            <p className="fieldHint">{t('customOrders.agreedPriceHint')}</p>
             {fieldErrors.agreed_fees && (
               <FieldError id={`${titleId}-fees-error`} message={fieldErrors.agreed_fees} />
             )}
@@ -570,44 +439,26 @@ export default function CustomArticleOrderModal({
             <label className="checkboxLabel">
               <input
                 type="checkbox"
-                name="client_gave_starter_payment"
-                checked={form.client_gave_starter_payment}
+                name="is_paid"
+                checked={form.is_paid}
                 onChange={(e) => {
-                  setForm((prev) => ({ ...prev, client_gave_starter_payment: e.target.checked }));
-                  clearFieldError('starter_payment_amount');
+                  const checked = e.target.checked;
+                  setForm((prev) => ({
+                    ...prev,
+                    is_paid: checked,
+                    // Turning "paid" on with an unset price (blank or 0) auto-fills
+                    // the default (1000) so the operator sees the value that will
+                    // actually be saved.
+                    agreed_fees:
+                      checked && (prev.agreed_fees == null || prev.agreed_fees === 0)
+                        ? DEFAULT_AGREED_FEES
+                        : prev.agreed_fees,
+                  }));
                 }}
               />
-              {t('customOrders.starterPayment')}
+              {t('customOrders.isPaid')}
             </label>
           </div>
-
-          {!isEditing && form.client_gave_starter_payment && (
-            <div className="fieldGroup">
-              <label className="label" htmlFor={`${titleId}-starterAmount`}>
-                {t('customOrders.starterPaymentAmount')}
-              </label>
-              <input
-                id={`${titleId}-starterAmount`}
-                type="number"
-                name="starter_payment_amount"
-                inputMode="numeric"
-                step="1"
-                value={form.starter_payment_amount || ''}
-                onChange={handleTextChange}
-                className="input"
-                aria-invalid={fieldErrors.starter_payment_amount ? true : undefined}
-                aria-describedby={
-                  fieldErrors.starter_payment_amount ? `${titleId}-starterAmount-error` : undefined
-                }
-              />
-              {fieldErrors.starter_payment_amount && (
-                <FieldError
-                  id={`${titleId}-starterAmount-error`}
-                  message={fieldErrors.starter_payment_amount}
-                />
-              )}
-            </div>
-          )}
 
           <div className="buttonGroup">
             <Button variant="primary" type="submit" loading={saving}>
@@ -616,185 +467,16 @@ export default function CustomArticleOrderModal({
           </div>
         </form>
 
-        {isEditing && currentTrack && (
-          <>
-            <div className="paymentsSection">
-              <div className="purchaseProgress">
-                <div className="purchaseProgressBar">
-                  <div className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
-                </div>
-                <div className="purchaseProgressLabel">
-                  {formatCurrency(currentTrack.amount_paid_so_far)} / {formatCurrency(totalOwed)}
-                </div>
-              </div>
-
-              <section className="financeSubSection">
-                <h3 className="financeSectionTitle">{t('payments.sectionTitle')}</h3>
-
-                {paymentFormOpen ? (
-                  <form onSubmit={handlePaymentSubmit} className="paymentForm">
-                    <div className="fieldGroup">
-                      <label className="label" htmlFor={`${titleId}-paymentAmount`}>
-                        {t('payments.amountLabel')}
-                      </label>
-                      <input
-                        id={`${titleId}-paymentAmount`}
-                        type="number"
-                        name="amount"
-                        inputMode="numeric"
-                        min="1"
-                        value={paymentAmount || ''}
-                        onChange={(e) => {
-                          setPaymentAmount(e.target.value ? parseInt(e.target.value, 10) : 0);
-                          setPaymentError(null);
-                        }}
-                        className="input"
-                        required
-                        aria-invalid={paymentError ? true : undefined}
-                        aria-describedby={paymentError ? `${titleId}-paymentAmount-error` : undefined}
-                      />
-                      <p className="fieldHint">{t('payments.amountHint')}</p>
-                      {paymentError && (
-                        <FieldError
-                          id={`${titleId}-paymentAmount-error`}
-                          message={paymentError}
-                        />
-                      )}
-                    </div>
-                    <div className="buttonGroup">
-                      <Button variant="secondary" onClick={() => setPaymentFormOpen(false)}>
-                        {t('common.cancel')}
-                      </Button>
-                      <Button variant="primary" type="submit" style={{ marginBottom: '15px' }}>
-                        {t('payments.add')}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    className="financeAddBtn"
-                    onClick={() => setPaymentFormOpen(true)}
-                    style={{ marginBottom: '15px' }}
-                  >
-                    {t('payments.add')}
-                  </Button>
-                )}
-
-                {payments.length === 0 ? (
-                  <p className="fieldHint">{t('payments.empty')}</p>
-                ) : (
-                  <ul className="paymentsList">
-                    {payments.map((payment) => (
-                      <li key={payment.id} className="paymentItem">
-                        <span>{formatCurrency(payment.amount)}</span>
-                        <Button
-                          variant="icon"
-                          onClick={() => deletePaymentDialog.open(payment)}
-                          className="rowRemoveBtn"
-                          aria-label={t('payments.removeAria')}
-                        >
-                          ×
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              <section className="financeSubSection">
-                <h3 className="financeSectionTitle">{t('extraFees.sectionTitle')}</h3>
-
-                {extraFeeFormOpen ? (
-                  <form onSubmit={handleExtraFeeSubmit} className="paymentForm">
-                    <div className="fieldGroup">
-                      <label className="label" htmlFor={`${titleId}-extraFeeReason`}>
-                        {t('extraFees.reason')}
-                      </label>
-                      <input
-                        id={`${titleId}-extraFeeReason`}
-                        type="text"
-                        name="reason"
-                        value={extraFeeReason}
-                        onChange={(e) => setExtraFeeReason(e.target.value)}
-                        autoComplete="off"
-                        className="input"
-                      />
-                    </div>
-                    <div className="fieldGroup">
-                      <label className="label" htmlFor={`${titleId}-extraFeeAmount`}>
-                        {t('extraFees.amountLabel')}
-                      </label>
-                      <input
-                        id={`${titleId}-extraFeeAmount`}
-                        type="number"
-                        name="amount"
-                        inputMode="numeric"
-                        min="1"
-                        value={extraFeeAmount || ''}
-                        onChange={(e) =>
-                          setExtraFeeAmount(e.target.value ? parseInt(e.target.value, 10) : 0)
-                        }
-                        className="input"
-                        required
-                      />
-                      <p className="fieldHint">{t('extraFees.amountHint')}</p>
-                    </div>
-                    <div className="buttonGroup">
-                      <Button variant="secondary" onClick={() => setExtraFeeFormOpen(false)}>
-                        {t('common.cancel')}
-                      </Button>
-                      <Button variant="primary" type="submit" style={{ marginBottom: '15px' }}>
-                        {t('extraFees.add')}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    className="financeAddBtn"
-                    onClick={() => setExtraFeeFormOpen(true)}
-                    style={{ marginBottom: '15px' }}
-                  >
-                    {t('extraFees.add')}
-                  </Button>
-                )}
-
-                {extraFees.length === 0 ? (
-                  <p className="fieldHint">{t('extraFees.empty')}</p>
-                ) : (
-                  <ul className="paymentsList">
-                    {extraFees.map((fee) => (
-                      <li key={fee.id} className="paymentItem">
-                        <span>
-                          {fee.reason ? `${fee.reason} · ` : ''}
-                          {formatCurrency(fee.amount)}
-                        </span>
-                        <Button
-                          variant="icon"
-                          onClick={() => deleteExtraFeeDialog.open(fee)}
-                          className="rowRemoveBtn"
-                          aria-label={t('extraFees.removeAria')}
-                        >
-                          ×
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
-
-            <div className="purchaseDeleteRow">
-              <Button
-                variant="ghost-danger"
-                onClick={() => deleteOrderDialog.open(order)}
-                aria-haspopup="dialog"
-              >
-                {t('customOrders.deleteLabel')}
-              </Button>
-            </div>
-          </>
+        {isEditing && (
+          <div className="purchaseDeleteRow">
+            <Button
+              variant="ghost-danger"
+              onClick={() => deleteOrderDialog.open(order)}
+              aria-haspopup="dialog"
+            >
+              {t('customOrders.deleteLabel')}
+            </Button>
+          </div>
         )}
       </Modal>
 
@@ -806,30 +488,6 @@ export default function CustomArticleOrderModal({
           onConfirm={handleConfirmDeleteOrder}
           onCancel={deleteOrderDialog.close}
           closing={deleteOrderDialog.isClosing}
-        />
-      )}
-
-      {paymentToDelete && (
-        <ConfirmModal
-          title={t('payments.deleteTitle')}
-          message={t('payments.deleteMessage', { amount: formatCurrency(paymentToDelete.amount) })}
-          confirmLabel={t('payments.deleteConfirm')}
-          onConfirm={handleConfirmDeletePayment}
-          onCancel={deletePaymentDialog.close}
-          closing={deletePaymentDialog.isClosing}
-        />
-      )}
-
-      {extraFeeToDelete && (
-        <ConfirmModal
-          title={t('extraFees.deleteTitle')}
-          message={t('extraFees.deleteMessage', {
-            amount: formatCurrency(extraFeeToDelete.amount),
-          })}
-          confirmLabel={t('extraFees.deleteConfirm')}
-          onConfirm={handleConfirmDeleteExtraFee}
-          onCancel={deleteExtraFeeDialog.close}
-          closing={deleteExtraFeeDialog.isClosing}
         />
       )}
     </>

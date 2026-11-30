@@ -30,15 +30,6 @@ function purchaseTotals(purchase: { agreed_fees: number | null; extra_charges_to
   return { totalOwed, progressPct };
 }
 
-/** A custom order's track is nullable, so its totals collapse to 0 when missing. */
-function orderTrackTotals(track: CustomArticleOrderWithTrack['track']) {
-  const totalOwed = (track?.agreed_fees ?? 0) + (track?.extra_charges_total ?? 0);
-  const progressPct = totalOwed
-    ? Math.min(100, Math.round(((track?.amount_paid_so_far ?? 0) / totalOwed) * 100))
-    : 0;
-  return { totalOwed, progressPct };
-}
-
 /**
  * The customer's read-only panel. RLS already scopes every query to the signed-in
  * user's own rows, so this screen only renders — there are no create/edit/delete
@@ -65,13 +56,9 @@ export default function CustomerDashboard() {
   } = usePurchasePayments();
   const {
     orders,
-    paymentsByTrack,
-    extraFeesByTrack,
     loading: ordersLoading,
     error: ordersError,
     fetchOrders,
-    fetchPaymentsForTrack,
-    fetchExtraFeesForTrack,
   } = useCustomArticlesOrders();
 
   const purchaseDetailDialog = usePresent<ClientPurchaseWithProduct>();
@@ -94,10 +81,6 @@ export default function CustomerDashboard() {
   };
 
   const openOrder = (order: CustomArticleOrderWithTrack) => {
-    if (order.track) {
-      fetchPaymentsForTrack(order.track.id);
-      fetchExtraFeesForTrack(order.track.id);
-    }
     orderDetailDialog.open(order);
   };
 
@@ -107,8 +90,6 @@ export default function CustomerDashboard() {
   const purchasePayments = purchaseDetail ? (paymentsByPurchase[purchaseDetail.id] || []) : [];
   const purchaseExtraFees = purchaseDetail ? (extraFeesByPurchase[purchaseDetail.id] || []) : [];
   const orderTrack = orderDetail?.track ?? null;
-  const orderPayments = orderTrack ? (paymentsByTrack[orderTrack.id] || []) : [];
-  const orderExtraFees = orderTrack ? (extraFeesByTrack[orderTrack.id] || []) : [];
   const creationPct = orderDetail
     ? Math.max(0, Math.min(100, orderDetail.creation_progress ?? 0))
     : 0;
@@ -250,7 +231,7 @@ export default function CustomerDashboard() {
             ) : orders.length === 0 ? (
               <EmptyState art="sales" title={t('customer.noOrdersTitle')} body={t('customer.noOrdersBody')} />
             ) : (
-              <ul className="salesList">
+              <div className="articlesGrid">
                 {orders.map((order) => {
                   const track = order.track;
                   const isFullyPaid = Boolean(track?.is_fully_paid);
@@ -266,54 +247,61 @@ export default function CustomerDashboard() {
                     if (date) metaParts.push(date);
                   }
                   return (
-                    <li key={order.id} className="salesListItem">
-                      <div
-                        className="saleRow"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => openOrder(order)}
-                        onKeyDown={activateOnEnterOrSpace}
-                        aria-haspopup="dialog"
-                      >
-                        <div className="saleMain">
-                          <p className="saleClientName">
-                            {order.name || t('common.notAvailable')}
-                          </p>
-                          <p className="saleMeta">{metaParts.join(' · ')}</p>
-                          {order.description && (
-                            <p className="saleDescription">{order.description}</p>
-                          )}
+                    <article
+                      key={order.id}
+                      className="card articleCard"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openOrder(order)}
+                      onKeyDown={activateOnEnterOrSpace}
+                      aria-haspopup="dialog"
+                    >
+                      <div className="articleCardMedia">
+                        <CustomArticleImage
+                          order={order}
+                          imageVersion={imageVersion}
+                          getSignedUrl={getSignedUrl}
+                          className="articleCardImage"
+                        />
+                      </div>
+                      <div className="articleCardBody">
+                        <div className="articleHeader">
+                          <p className="articleName">{order.name || t('common.notAvailable')}</p>
+                          <span className={`badge ${isFullyPaid ? 'badge--success' : 'badge--warning'}`}>
+                            {isFullyPaid ? t('purchases.paid') : t('purchases.pending')}
+                          </span>
                         </div>
-                        <div className="saleSide">
+                        {metaParts.length > 0 && (
+                          <p className="articleMeta">{metaParts.join(' · ')}</p>
+                        )}
+                        {order.description && (
+                          <p className="articleDescription">{order.description}</p>
+                        )}
+                        <div className="articleProgress">
+                          <p className="progressTitle">{t('customOrders.orderProgress')}</p>
+                          <span className="purchaseProgressBar" aria-hidden="true">
+                            <span className="purchaseProgressFill" style={{ width: `${creationPct}%` }} />
+                          </span>
+                        </div>
+                        <div className="articleFooter">
+                          <div className="articleProgress">
+                            <p className="progressTitle">{t('customOrders.paymentProgress')}</p>
+                            <span className="purchaseProgressBar" aria-hidden="true">
+                              <span className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
+                            </span>
+                          </div>
                           <p className="saleMoney">
                             {formatCurrency(track?.amount_paid_so_far)}
                             <span className="saleMoneyTotal">
                               {t('sales.paidOfTotal', { total: formatCurrency(totalOwed) })}
                             </span>
                           </p>
-                          <span className={`badge ${isFullyPaid ? 'badge--success' : 'badge--warning'}`}>
-                            {isFullyPaid ? t('purchases.paid') : t('purchases.pending')}
-                          </span>
-                        </div>
-                        <div className="saleProgress" aria-hidden="true">
-                          <div className="articleProgress">
-                            <p className="progressTitle">{t('customOrders.orderProgress')}</p>
-                            <span className="purchaseProgressBar">
-                              <span className="purchaseProgressFill" style={{ width: `${creationPct}%` }} />
-                            </span>
-                          </div>
-                          <div className="articleProgress">
-                            <p className="progressTitle">{t('customOrders.paymentProgress')}</p>
-                            <span className="purchaseProgressBar">
-                              <span className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
-                            </span>
-                          </div>
                         </div>
                       </div>
-                    </li>
+                    </article>
                   );
                 })}
-              </ul>
+              </div>
             )}
           </CollapsibleSection>
         </div>
@@ -477,48 +465,15 @@ export default function CustomerDashboard() {
           </div>
 
           <div className="paymentsSection">
-            <div className="purchaseProgress">
-              <div className="purchaseProgressBar">
-                <div className="purchaseProgressFill" style={{ width: `${orderTrackTotals(orderTrack).progressPct}%` }} />
+            <dl className="purchaseDetailTotals">
+              <div className="purchaseDetailTotalRow">
+                <dt>{t('customOrders.agreedPrice')}</dt>
+                <dd>{formatCurrency(orderTrack?.agreed_fees)}</dd>
               </div>
-              <div className="purchaseProgressLabel">
-                {formatCurrency(orderTrack?.amount_paid_so_far)} /{' '}
-                {formatCurrency(orderTrackTotals(orderTrack).totalOwed)}
-              </div>
-            </div>
-
-            <section className="financeSubSection">
-              <h3 className="financeSectionTitle">{t('payments.sectionTitle')}</h3>
-              {orderPayments.length === 0 ? (
-                <p className="fieldHint">{t('payments.empty')}</p>
-              ) : (
-                <ul className="paymentsList">
-                  {orderPayments.map((payment) => (
-                    <li key={payment.id} className="paymentItem">
-                      <span>{formatCurrency(payment.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="financeSubSection">
-              <h3 className="financeSectionTitle">{t('extraFees.sectionTitle')}</h3>
-              {orderExtraFees.length === 0 ? (
-                <p className="fieldHint">{t('extraFees.empty')}</p>
-              ) : (
-                <ul className="paymentsList">
-                  {orderExtraFees.map((fee) => (
-                    <li key={fee.id} className="paymentItem">
-                      <span>
-                        {fee.reason ? `${fee.reason} · ` : ''}
-                        {formatCurrency(fee.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            </dl>
+            <span className={`badge ${orderTrack?.is_fully_paid ? 'badge--success' : 'badge--warning'}`}>
+              {orderTrack?.is_fully_paid ? t('purchases.paid') : t('purchases.pending')}
+            </span>
           </div>
         </Modal>
       )}

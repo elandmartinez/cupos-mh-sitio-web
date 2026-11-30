@@ -37,20 +37,12 @@ export default function CustomArticlesSection() {
   const { formatCurrency, formatDate } = useFormatters();
   const {
     orders,
-    paymentsByTrack,
-    extraFeesByTrack,
     loading,
     error,
     fetchOrders,
-    fetchPaymentsForTrack,
-    fetchExtraFeesForTrack,
     addOrder,
     updateOrder,
     deleteOrder,
-    addPayment,
-    deletePayment,
-    addExtraFee,
-    deleteExtraFee,
   } = useCustomArticlesOrders();
   const { profiles, fetchProfiles } = useProfiles();
   const { getSignedUrl } = useCustomArticleImages();
@@ -127,12 +119,17 @@ export default function CustomArticlesSection() {
     setImageVersion((v) => v + 1);
   };
 
-  // Open the read-only detail and prefetch its money so the modal isn't empty.
+  // A successful save closes the edit form *and* the detail modal behind it, so
+  // the operator is left on the list they were viewing (not stranded one dialog
+  // deep). Bumps the image version too, since the save may have changed images.
+  const handleOrderSaved = () => {
+    orderDialog.close();
+    detailDialog.close();
+    setImageVersion((v) => v + 1);
+  };
+
+  // Open the read-only detail (its money lives directly on the order's track).
   const openDetail = (order: CustomArticleOrderWithTrack) => {
-    if (order.track) {
-      fetchPaymentsForTrack(order.track.id);
-      fetchExtraFeesForTrack(order.track.id);
-    }
     detailDialog.open(order);
   };
 
@@ -323,8 +320,6 @@ export default function CustomArticlesSection() {
         <Suspense fallback={<SkeletonCard />}>
           <CustomArticleDetailModal
             order={detailOrder}
-            payments={detailOrder.track ? (paymentsByTrack[detailOrder.track.id] || []) : []}
-            extraFees={detailOrder.track ? (extraFeesByTrack[detailOrder.track.id] || []) : []}
             imageVersion={imageVersion}
             getSignedUrl={getSignedUrl}
             onClose={detailDialog.close}
@@ -340,18 +335,11 @@ export default function CustomArticlesSection() {
             order={orderDialog.value}
             profiles={profiles}
             onClose={handleCloseModal}
+            onSaved={handleOrderSaved}
             closing={orderDialog.isClosing}
             addOrder={addOrder}
             updateOrder={updateOrder}
             deleteOrder={deleteOrder}
-            paymentsByTrack={paymentsByTrack}
-            fetchPaymentsForTrack={fetchPaymentsForTrack}
-            addPayment={addPayment}
-            deletePayment={deletePayment}
-            extraFeesByTrack={extraFeesByTrack}
-            fetchExtraFeesForTrack={fetchExtraFeesForTrack}
-            addExtraFee={addExtraFee}
-            deleteExtraFee={deleteExtraFee}
           />
         </Suspense>
       )}

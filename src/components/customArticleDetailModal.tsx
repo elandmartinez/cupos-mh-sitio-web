@@ -3,15 +3,10 @@ import Modal from './modal';
 import CustomArticleImage from './customArticleImage';
 import { useFormatters } from '../hooks/useFormatters';
 import type { CustomArticleOrderWithTrack } from '../hooks/useCustomArticlesOrders';
-import type { PurchasePayment } from '../hooks/usePurchasePayments';
-import type { PurchaseExtraFee } from '../hooks/useCustomArticlesOrders';
 
 interface CustomArticleDetailModalProps {
   /** The order being read. Its data, never a copy of it. */
   order: CustomArticleOrderWithTrack;
-  /** Payments / extra fees already fetched for the order's payment track. */
-  payments: PurchasePayment[];
-  extraFees: PurchaseExtraFee[];
   /** Bumped by the parent after any upload/rename, so the image re-fetches. */
   imageVersion: number;
   getSignedUrl: (order: { id: number; profile_id: string | null }) => Promise<string | null>;
@@ -23,15 +18,12 @@ interface CustomArticleDetailModalProps {
 
 /**
  * The read view of a custom article order — the description the card no longer
- * has room for, plus the order's money, in the same shape the customer's
- * read-only detail shows. The card opens *this* first; editing (and payment
- * management) happens in `CustomArticleOrderModal`, opened by the pencil in the
- * header.
+ * has room for, plus the order's binary money state (agreed price + paid flag).
+ * The card opens *this* first; editing happens in `CustomArticleOrderModal`,
+ * opened by the pencil in the header.
  */
 export default function CustomArticleDetailModal({
   order,
-  payments,
-  extraFees,
   imageVersion,
   getSignedUrl,
   onClose,
@@ -42,10 +34,7 @@ export default function CustomArticleDetailModal({
   const { formatCurrency } = useFormatters();
 
   const track = order.track;
-  const totalOwed = (track?.agreed_fees ?? 0) + (track?.extra_charges_total ?? 0);
-  const progressPct = totalOwed
-    ? Math.min(100, Math.round(((track?.amount_paid_so_far ?? 0) / totalOwed) * 100))
-    : 0;
+  const isPaid = Boolean(track?.is_fully_paid);
   const creationPct = Math.max(0, Math.min(100, order.creation_progress ?? 0));
 
   return (
@@ -94,47 +83,15 @@ export default function CustomArticleDetailModal({
       </div>
 
       <div className="paymentsSection">
-        <div className="purchaseProgress">
-          <div className="purchaseProgressBar">
-            <div className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
+        <dl className="purchaseDetailTotals">
+          <div className="purchaseDetailTotalRow">
+            <dt>{t('customOrders.agreedPrice')}</dt>
+            <dd>{formatCurrency(track?.agreed_fees)}</dd>
           </div>
-          <div className="purchaseProgressLabel">
-            {formatCurrency(track?.amount_paid_so_far)} / {formatCurrency(totalOwed)}
-          </div>
-        </div>
-
-        <section className="financeSubSection">
-          <h3 className="financeSectionTitle">{t('payments.sectionTitle')}</h3>
-          {payments.length === 0 ? (
-            <p className="fieldHint">{t('payments.empty')}</p>
-          ) : (
-            <ul className="paymentsList">
-              {payments.map((payment) => (
-                <li key={payment.id} className="paymentItem">
-                  <span>{formatCurrency(payment.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="financeSubSection">
-          <h3 className="financeSectionTitle">{t('extraFees.sectionTitle')}</h3>
-          {extraFees.length === 0 ? (
-            <p className="fieldHint">{t('extraFees.empty')}</p>
-          ) : (
-            <ul className="paymentsList">
-              {extraFees.map((fee) => (
-                <li key={fee.id} className="paymentItem">
-                  <span>
-                    {fee.reason ? `${fee.reason} · ` : ''}
-                    {formatCurrency(fee.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        </dl>
+        <span className={`badge ${isPaid ? 'badge--success' : 'badge--warning'}`}>
+          {isPaid ? t('purchases.paid') : t('purchases.pending')}
+        </span>
       </div>
     </Modal>
   );

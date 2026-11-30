@@ -3,11 +3,8 @@ import { customArticlesOrdersRepository } from '../repositories/customArticlesOr
 import { articlesOrdersPaymentTrackRepository } from '../repositories/articlesOrdersPaymentTrackRepository';
 import { purchasesPaymentsRepository } from '../repositories/purchasesPaymentsRepository';
 import { purchasesExtraFeesRepository } from '../repositories/purchasesExtraFeesRepository';
-import { computePurchaseTotals } from '../helpers/purchaseTotals';
 import type { CustomArticleOrder } from '../repositories/customArticlesOrdersRepository';
 import type { ArticleOrderPaymentTrack } from '../repositories/articlesOrdersPaymentTrackRepository';
-import type { PurchasePayment } from '../repositories/purchasesPaymentsRepository';
-import type { PurchaseExtraFee } from '../repositories/purchasesExtraFeesRepository';
 
 export type {
   CustomArticleOrder,
@@ -15,10 +12,16 @@ export type {
   UpdateCustomArticleOrderInput,
 } from '../repositories/customArticlesOrdersRepository';
 export type { ArticleOrderPaymentTrack } from '../repositories/articlesOrdersPaymentTrackRepository';
-export type { PurchaseExtraFee } from '../repositories/purchasesExtraFeesRepository';
 
 /** Number of orders fetched per page. */
 export const ORDERS_PAGE_SIZE = 10;
+
+/**
+ * The agreed price applied when the admin leaves the field blank. It is a
+ * default, not a floor — but an unset price reads as `0`/`null`, and both are
+ * treated as "blank" here, so the default wins unless a positive number is set.
+ */
+export const DEFAULT_AGREED_FEES = 1000;
 
 /** A custom order with its 1:1 payment track attached (or `null` if none yet). */
 export interface CustomArticleOrderWithTrack extends CustomArticleOrder {
@@ -26,43 +29,25 @@ export interface CustomArticleOrderWithTrack extends CustomArticleOrder {
 }
 
 /**
- * The form the admin fills for a custom order: the order fields plus the agreed
- * price and the starter-payment flag. Extra charges are *not* part of the form —
- * they are itemized (reason + amount) after the order starts, in the edit modal.
+ * The form the admin fills for a custom order. Payment is binary — a single
+ * "Está pagado" flag plus an agreed price (defaults to 1000 when blank) — so
+ * there is no starter payment, itemized payment or extra-charge input here.
  */
 export interface CustomArticleOrderFormInput {
   name: string;
   description: string;
   date_to_deliver: string;
   profile_id: string | null;
+  /** The agreed price; `null`/`0`/blank falls back to `DEFAULT_AGREED_FEES`. */
   agreed_fees: number | null;
-  client_gave_starter_payment: boolean | null;
-  /** The initial payment amount, recorded as a payment when creating the order. */
-  starter_payment_amount: number | null;
+  is_paid: boolean;
   creation_progress: number;
 }
 
 /**
- * Derive and persist a track's totals from its payments and itemized extra fees.
- * `extra_charges_total` is the sum of the fees (no trigger); `is_fully_paid`
- * compares paid against `agreed_fees + extra_charges_total`.
- */
-async function persistTrackTotals(
-  trackId: number,
-  payments: PurchasePayment[],
-  extraFees: PurchaseExtraFee[],
-  agreedFees: number | null
-): Promise<{ updatedTrack: ArticleOrderPaymentTrack | null; error: string | null }> {
-  const totals = computePurchaseTotals(payments, extraFees, agreedFees);
-  const result = await articlesOrdersPaymentTrackRepository.updateTotals(trackId, totals);
-  return result.ok
-    ? { updatedTrack: result.data, error: null }
-    : { updatedTrack: null, error: result.error };
-}
-
-/**
  * The custom-orders feature: the order list (each with its payment track) plus
- * CRUD and the payment / extra-fee management that drives a track's totals.
+ * create / update / delete. Payment state is binary — a paid flag and one
+ * agreed price — so there are no small-payment or extra-charge operations.
  *
  * RLS is the boundary — a customer's `findMany` returns only *their* orders, an
  * admin's returns all — so this one hook serves both the admin section and the
@@ -70,10 +55,6 @@ async function persistTrackTotals(
  */
 export function useCustomArticlesOrders() {
   const [orders, setOrders] = useState<CustomArticleOrderWithTrack[]>([]);
-  const [paymentsByTrack, setPaymentsByTrack] = useState<Record<number, PurchasePayment[]>>({});
-  const [extraFeesByTrack, setExtraFeesByTrack] = useState<Record<number, PurchaseExtraFee[]>>(
-    {}
-  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,34 +84,15 @@ export function useCustomArticlesOrders() {
     setLoading(false);
   }, []);
 
-  const fetchPaymentsForTrack = useCallback(async (trackId: number) => {
-    setError(null);
-    const result = await purchasesPaymentsRepository.findManyForTracks([trackId]);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setPaymentsByTrack((prev) => ({ ...prev, [trackId]: result.data }));
-  }, []);
-
-  const fetchExtraFeesForTrack = useCallback(async (trackId: number) => {
-    setError(null);
-    const result = await purchasesExtraFeesRepository.findManyForTracks([trackId]);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setExtraFeesByTrack((prev) => ({ ...prev, [trackId]: result.data }));
-  }, []);
-
   const addOrder = useCallback(async (input: CustomArticleOrderFormInput) => {
     setError(null);
+    const agreedFees = input.agreed_fees || DEFAULT_AGREED_FEES;
     // `value` mirrors the agreed price — there is no separate "list value" for a
     // custom order, so both columns carry the same number.
     const orderResult = await customArticlesOrdersRepository.create({
       name: input.name || null,
       description: input.description || null,
-      value: input.agreed_fees,
+      value: agreedFees,
       date_to_deliver: input.date_to_deliver || null,
       last_date_to_deliver: null,
       has_date_to_deliver_been_updated: false,
@@ -142,31 +104,15 @@ export function useCustomArticlesOrders() {
       return { data: null, error: orderResult.error };
     }
 
+    // Binary payment: paid → the agreed price is the amount paid; unpaid → 0.
     const trackResult = await articlesOrdersPaymentTrackRepository.create({
       article_order_id: orderResult.data.id,
-      agreed_fees: input.agreed_fees,
-      client_gave_starter_payment: input.client_gave_starter_payment,
+      agreed_fees: agreedFees,
+      is_fully_paid: input.is_paid,
+      amount_paid_so_far: input.is_paid ? agreedFees : 0,
     });
 
-    // Record the starter payment as a real payment (and refresh the totals) when
-    // the operator ticked the checkbox *and* gave an amount at creation time.
-    let track = trackResult.ok ? trackResult.data : null;
-    const starterAmount = input.starter_payment_amount ?? 0;
-    if (track && input.client_gave_starter_payment && starterAmount > 0) {
-      const paymentResult = await purchasesPaymentsRepository.create({
-        article_order_payment_track_id: track.id,
-        amount: starterAmount,
-      });
-      if (paymentResult.ok) {
-        const totals = computePurchaseTotals([paymentResult.data], [], input.agreed_fees);
-        const totalsResult = await articlesOrdersPaymentTrackRepository.updateTotals(
-          track.id,
-          totals
-        );
-        if (totalsResult.ok) track = totalsResult.data;
-      }
-    }
-
+    const track = trackResult.ok ? trackResult.data : null;
     setOrders((prev) => [{ ...orderResult.data, track }, ...prev]);
     return { data: orderResult.data, error: null };
   }, []);
@@ -174,12 +120,13 @@ export function useCustomArticlesOrders() {
   const updateOrder = useCallback(
     async (order: CustomArticleOrderWithTrack, input: CustomArticleOrderFormInput) => {
       setError(null);
+      const agreedFees = input.agreed_fees || DEFAULT_AGREED_FEES;
       const newDate = input.date_to_deliver || null;
       const dateChanged = newDate !== order.date_to_deliver;
       const orderResult = await customArticlesOrdersRepository.updatePartial(order.id, {
         name: input.name || null,
         description: input.description || null,
-        value: input.agreed_fees,
+        value: agreedFees,
         date_to_deliver: newDate,
         // The previous delivery date is kept as the "last" one when the date changes.
         last_date_to_deliver: dateChanged ? order.date_to_deliver : order.last_date_to_deliver,
@@ -194,27 +141,17 @@ export function useCustomArticlesOrders() {
         return { data: null, error: orderResult.error };
       }
 
-      // Ensure the track exists, then write its money fields. Extra charges are
-      // not written here — they are computed from the itemized fees. Changing the
-      // agreed price changes what's owed, so `is_fully_paid` is recomputed against
-      // the existing paid/fee figures (amount_paid_so_far and extra_charges_total
-      // are unchanged by an edit); a brand-new track starts unpaid (seeded by
-      // `create`).
-      const extraChargesTotal = order.track?.extra_charges_total ?? 0;
-      const amountPaidSoFar = order.track?.amount_paid_so_far ?? 0;
-      const newTotalOwed = (input.agreed_fees ?? 0) + extraChargesTotal;
-      const isFullyPaid = newTotalOwed > 0 && amountPaidSoFar >= newTotalOwed;
-
+      // Ensure the track exists, then write the binary payment state.
+      const trackPatch = {
+        agreed_fees: agreedFees,
+        is_fully_paid: input.is_paid,
+        amount_paid_so_far: input.is_paid ? agreedFees : 0,
+      };
       const trackResult = order.track
-        ? await articlesOrdersPaymentTrackRepository.updatePartial(order.track.id, {
-            agreed_fees: input.agreed_fees,
-            client_gave_starter_payment: input.client_gave_starter_payment,
-            is_fully_paid: isFullyPaid,
-          })
+        ? await articlesOrdersPaymentTrackRepository.updatePartial(order.track.id, trackPatch)
         : await articlesOrdersPaymentTrackRepository.create({
             article_order_id: order.id,
-            agreed_fees: input.agreed_fees,
-            client_gave_starter_payment: input.client_gave_starter_payment,
+            ...trackPatch,
           });
 
       const updated: CustomArticleOrderWithTrack = {
@@ -222,8 +159,6 @@ export function useCustomArticlesOrders() {
         track: trackResult.ok ? trackResult.data : order.track,
       };
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
-      // Return the full object (order + refreshed track) so the modal can keep its
-      // `currentTrack` in sync with the new agreed price.
       return { data: updated, error: null };
     },
     []
@@ -231,8 +166,8 @@ export function useCustomArticlesOrders() {
 
   const deleteOrder = useCallback(async (order: CustomArticleOrderWithTrack) => {
     setError(null);
-    // No cascade on the money FKs: remove the payments and extra fees, then the
-    // track, then the order, so a partially-financed order never orphans children.
+    // No cascade on the money FKs: remove any (legacy) payments and extra fees,
+    // then the track, then the order, so an order never orphans children.
     if (order.track) {
       const paymentsResult = await purchasesPaymentsRepository.findManyForTracks([order.track.id]);
       if (paymentsResult.ok) {
@@ -258,130 +193,13 @@ export function useCustomArticlesOrders() {
     return { error: null };
   }, []);
 
-  /**
-   * Replace one order's track in `orders` after a payment/fee mutation, so the
-   * list, the customer view and a re-opened modal all reflect the fresh totals
-   * (the counterpart to `applyPurchaseUpdate` for regular purchases).
-   */
-  const applyTrackUpdate = useCallback(
-    (trackId: number, updatedTrack: ArticleOrderPaymentTrack) => {
-      setOrders((prev) =>
-        prev.map((o) => (o.track?.id === trackId ? { ...o, track: updatedTrack } : o))
-      );
-    },
-    []
-  );
-
-  const addPayment = useCallback(
-    async (track: ArticleOrderPaymentTrack, amount: number) => {
-      setError(null);
-      const result = await purchasesPaymentsRepository.create({
-        article_order_payment_track_id: track.id,
-        amount,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return { updatedTrack: null, error: result.error };
-      }
-      const payments = [result.data, ...(paymentsByTrack[track.id] || [])];
-      setPaymentsByTrack((prev) => ({ ...prev, [track.id]: payments }));
-      const totals = await persistTrackTotals(
-        track.id,
-        payments,
-        extraFeesByTrack[track.id] || [],
-        track.agreed_fees
-      );
-      if (totals.updatedTrack) applyTrackUpdate(track.id, totals.updatedTrack);
-      return totals;
-    },
-    [paymentsByTrack, extraFeesByTrack, applyTrackUpdate]
-  );
-
-  const deletePayment = useCallback(
-    async (payment: PurchasePayment, track: ArticleOrderPaymentTrack) => {
-      setError(null);
-      const result = await purchasesPaymentsRepository.delete(payment.id);
-      if (!result.ok) {
-        setError(result.error);
-        return { updatedTrack: null, error: result.error };
-      }
-      const payments = (paymentsByTrack[track.id] || []).filter((p) => p.id !== payment.id);
-      setPaymentsByTrack((prev) => ({ ...prev, [track.id]: payments }));
-      const totals = await persistTrackTotals(
-        track.id,
-        payments,
-        extraFeesByTrack[track.id] || [],
-        track.agreed_fees
-      );
-      if (totals.updatedTrack) applyTrackUpdate(track.id, totals.updatedTrack);
-      return totals;
-    },
-    [paymentsByTrack, extraFeesByTrack, applyTrackUpdate]
-  );
-
-  const addExtraFee = useCallback(
-    async (track: ArticleOrderPaymentTrack, reason: string, amount: number) => {
-      setError(null);
-      const result = await purchasesExtraFeesRepository.create({
-        article_order_payment_track_id: track.id,
-        reason: reason || null,
-        amount,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return { updatedTrack: null, error: result.error };
-      }
-      const extraFees = [result.data, ...(extraFeesByTrack[track.id] || [])];
-      setExtraFeesByTrack((prev) => ({ ...prev, [track.id]: extraFees }));
-      const totals = await persistTrackTotals(
-        track.id,
-        paymentsByTrack[track.id] || [],
-        extraFees,
-        track.agreed_fees
-      );
-      if (totals.updatedTrack) applyTrackUpdate(track.id, totals.updatedTrack);
-      return totals;
-    },
-    [paymentsByTrack, extraFeesByTrack, applyTrackUpdate]
-  );
-
-  const deleteExtraFee = useCallback(
-    async (fee: PurchaseExtraFee, track: ArticleOrderPaymentTrack) => {
-      setError(null);
-      const result = await purchasesExtraFeesRepository.delete(fee.id);
-      if (!result.ok) {
-        setError(result.error);
-        return { updatedTrack: null, error: result.error };
-      }
-      const extraFees = (extraFeesByTrack[track.id] || []).filter((f) => f.id !== fee.id);
-      setExtraFeesByTrack((prev) => ({ ...prev, [track.id]: extraFees }));
-      const totals = await persistTrackTotals(
-        track.id,
-        paymentsByTrack[track.id] || [],
-        extraFees,
-        track.agreed_fees
-      );
-      if (totals.updatedTrack) applyTrackUpdate(track.id, totals.updatedTrack);
-      return totals;
-    },
-    [paymentsByTrack, extraFeesByTrack, applyTrackUpdate]
-  );
-
   return {
     orders,
-    paymentsByTrack,
-    extraFeesByTrack,
     loading,
     error,
     fetchOrders,
-    fetchPaymentsForTrack,
-    fetchExtraFeesForTrack,
     addOrder,
     updateOrder,
     deleteOrder,
-    addPayment,
-    deletePayment,
-    addExtraFee,
-    deleteExtraFee,
   };
 }

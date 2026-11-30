@@ -243,6 +243,8 @@ const es = {
     ownerAdmin: 'Admin',
     ownerCustomer: 'Cliente',
     agreedPrice: 'Precio acordado',
+    isPaid: 'Está pagado',
+    agreedPriceHint: 'Por defecto 1000 si se deja vacío.',
     starterPayment: 'El cliente dio un pago inicial',
     starterPaymentAmount: 'Monto del pago inicial',
     datePast: 'La fecha no puede ser anterior a hoy',

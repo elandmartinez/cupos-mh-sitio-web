@@ -24,24 +24,16 @@ export interface ArticleOrderPaymentTrack {
 /** Columns a caller may set when creating the track (the 1:1 with an order). */
 export type CreateArticleOrderPaymentTrackInput = Pick<
   ArticleOrderPaymentTrack,
-  'article_order_id' | 'agreed_fees' | 'client_gave_starter_payment'
+  'article_order_id' | 'agreed_fees' | 'is_fully_paid' | 'amount_paid_so_far'
 >;
 
-/** Editable money/status columns, excluding the app-computed totals. */
-export type UpdateArticleOrderPaymentTrackInput = Pick<
-  ArticleOrderPaymentTrack,
-  'agreed_fees' | 'client_gave_starter_payment' | 'status'
->;
-
-/** The app-computed totals, written after every payment/fee mutation (no trigger). */
-export type UpdateTrackTotalsInput = Pick<
-  ArticleOrderPaymentTrack,
-  'amount_paid_so_far' | 'extra_charges_total' | 'is_fully_paid'
->;
-
-/** Anything `updatePartial` may write: the money/status fields plus the totals. */
+/**
+ * Editable columns. Payment for a custom order is binary now — a paid flag plus
+ * one agreed price — so `client_gave_starter_payment`, `status` and
+ * `extra_charges_total` are retired (soft-dropped: never written, left null).
+ */
 export type PatchArticleOrderPaymentTrackInput = Partial<
-  UpdateArticleOrderPaymentTrackInput & UpdateTrackTotalsInput
+  Pick<ArticleOrderPaymentTrack, 'agreed_fees' | 'is_fully_paid' | 'amount_paid_so_far'>
 >;
 
 /** One track by id, or `null` when it does not exist. */
@@ -87,14 +79,14 @@ async function findManyByOrderIds(orderIds: number[]): Promise<RepoResult<Articl
   }
 }
 
-/** Create the track for an order (its money starts at 0 / not paid). */
+/** Create the track for an order (its payment state is supplied by the caller). */
 async function create(
   input: CreateArticleOrderPaymentTrackInput
 ): Promise<RepoResult<ArticleOrderPaymentTrack>> {
   try {
     const { data, error } = await supabase
       .from(TABLE)
-      .insert([{ ...input, amount_paid_so_far: 0, is_fully_paid: false }])
+      .insert([input])
       .select()
       .single();
     if (error) throw error;
@@ -124,14 +116,6 @@ async function updatePartial(
   }
 }
 
-/** Persist the app-computed totals after a payment mutation (no trigger). */
-async function updateTotals(
-  id: number,
-  totals: UpdateTrackTotalsInput
-): Promise<RepoResult<ArticleOrderPaymentTrack>> {
-  return updatePartial(id, totals);
-}
-
 /** Delete one track (its payments must be removed first — no cascade). */
 async function remove(id: number): Promise<RepoResult<null>> {
   try {
@@ -149,7 +133,6 @@ export const articlesOrdersPaymentTrackRepository = {
   findManyByOrderIds,
   create,
   updatePartial,
-  updateTotals,
   delete: remove,
 };
 
