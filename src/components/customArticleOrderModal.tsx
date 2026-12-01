@@ -172,8 +172,8 @@ export default function CustomArticleOrderModal({
 
     if (isEditing && currentOrder) {
       const result = await updateOrder(currentOrder, toInput());
-      setSaving(false);
       if (result.error) {
+        setSaving(false);
         setError(result.error);
         return;
       }
@@ -181,7 +181,14 @@ export default function CustomArticleOrderModal({
         const ownerChanged = result.data.profile_id !== currentOrder.profile_id;
 
         if (pendingImage) {
-          await uploadImage(result.data, pendingImage);
+          // A failed upload must not look like a successful save: surface the
+          // error and leave the form open (the order itself is already saved).
+          const upload = await uploadImage(result.data, pendingImage);
+          if (upload.error) {
+            setSaving(false);
+            setError(upload.error);
+            return;
+          }
           // The file was keyed under the old owner's folder; the new upload lands
           // under the new owner, so the orphaned old file is removed.
           if (ownerChanged) {
@@ -197,6 +204,7 @@ export default function CustomArticleOrderModal({
 
         setCurrentOrder(result.data);
       }
+      setSaving(false);
       // Close the form (and, via the host's `onSaved`, any detail modal behind
       // it) so the operator lands back on the list they were viewing.
       onSaved?.();
@@ -204,14 +212,20 @@ export default function CustomArticleOrderModal({
     }
 
     const result = await addOrder(toInput());
-    setSaving(false);
     if (result.error) {
+      setSaving(false);
       setError(result.error);
       return;
     }
     if (result.data && pendingImage) {
-      await uploadImage(result.data, pendingImage);
+      const upload = await uploadImage(result.data, pendingImage);
+      if (upload.error) {
+        setSaving(false);
+        setError(upload.error);
+        return;
+      }
     }
+    setSaving(false);
     onClose();
   };
 
@@ -237,9 +251,13 @@ export default function CustomArticleOrderModal({
     const file = e.target.files?.[0];
     e.target.value = ''; // allow selecting the same file again later
     if (!file) return;
+    // Create the object URL outside the state updater — updater functions must
+    // be pure, and `createObjectURL` is a side effect that would otherwise leak
+    // a fresh blob every time React re-runs the updater.
+    const nextUrl = URL.createObjectURL(file);
     setPendingImagePreview((prev) => {
       if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
+      return nextUrl;
     });
     setPendingImage(file);
   };
@@ -276,7 +294,12 @@ export default function CustomArticleOrderModal({
             />
           )}
           {pendingImage && pendingImagePreview && (
-            <img src={pendingImagePreview} alt="" className="articleModalImage" />
+            <img
+              src={pendingImagePreview}
+              alt=""
+              className="articleModalImage"
+              decoding="async"
+            />
           )}
           <input
             id={`${titleId}-image`}

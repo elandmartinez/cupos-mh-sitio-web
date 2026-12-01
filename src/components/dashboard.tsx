@@ -282,9 +282,13 @@ export default function Dashboard() {
     const file = e.target.files?.[0];
     e.target.value = ''; // allow selecting the same file again later
     if (!file) return;
+    // Create the object URL outside the state updater — updater functions must
+    // be pure, and `createObjectURL` is a side effect that would otherwise leak
+    // a fresh blob every time React re-runs the updater.
+    const nextUrl = URL.createObjectURL(file);
     setPendingImagePreview((prev) => {
       if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
+      return nextUrl;
     });
     setPendingImage(file);
   };
