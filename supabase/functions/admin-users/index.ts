@@ -97,8 +97,11 @@ Deno.serve(async (req: Request) => {
           const profile = profileById.get(u.id);
           return {
             id: u.id,
-            email: profile?.email ?? u.email ?? null,
-            name: profile?.name ?? null,
+            // `auth.users` is the source of truth for email; `profiles.email` is
+            // only a denormalized copy. Prefer the auth value so an unsynced copy
+            // can never make a previously-saved email look reverted.
+            email: u.email ?? profile?.email ?? null,
+            name: profile?.name ?? u.user_metadata?.name ?? null,
             role: profile?.role ?? null,
             disabled:
               !!u.banned_until && new Date(u.banned_until).getTime() > Date.now(),
@@ -128,7 +131,7 @@ Deno.serve(async (req: Request) => {
 
         const { error: updateError } = await service
           .from('profiles')
-          .update({ name, role })
+          .update({ name, role, email })
           .eq('id', data.user.id);
         if (updateError) throw updateError;
 
@@ -141,37 +144,40 @@ Deno.serve(async (req: Request) => {
     case 'update': {
       try {
         const id = typeof body.id === 'string' ? body.id : '';
-        const hasEmail = typeof body.email === 'string';
-        const hasName = typeof body.name === 'string';
-        const hasRole = typeof body.role === 'string';
-        // A password is only applied when the caller sends a non-empty one, so
-        // an edit that leaves the field blank keeps the current password.
-        const hasPassword = typeof body.password === 'string' && body.password.length > 0;
+        if (!id) return json({ ok: false, error: 'Missing user id' }, 400);
 
-        if (hasEmail) {
-          const { error: emailError } = await service.auth.admin.updateUserById(id, {
-            email: body.email as string,
-          });
-          if (emailError) throw emailError;
-        }
+        const email = typeof body.email === 'string' ? body.email.trim() : '';
+        const name = typeof body.name === 'string' ? body.name : '';
+        const role = typeof body.role === 'string' ? body.role : 'CUSTOMER';
+        // A blank password means "keep the current one".
+        const password = typeof body.password === 'string' ? body.password : '';
 
-        if (hasPassword) {
-          const { error: passwordError } = await service.auth.admin.updateUserById(id, {
-            password: body.password as string,
-          });
-          if (passwordError) throw passwordError;
+        // `auth.users` owns email, password and `user_metadata.name`. Write them
+        // in one call from the same source so a partial failure can't leave the
+        // auth record half-updated. A changed email is pre-confirmed — the admin
+        // is the authority, so no re-confirmation email is sent.
+        const authPatch: {
+          email?: string;
+          password?: string;
+          email_confirm?: boolean;
+          user_metadata?: { name: string };
+        } = { user_metadata: { name } };
+        if (email) {
+          authPatch.email = email;
+          authPatch.email_confirm = true;
         }
+        if (password) authPatch.password = password;
+        const { error: authError } = await service.auth.admin.updateUserById(id, authPatch);
+        if (authError) throw authError;
 
-        if (hasName || hasRole) {
-          const patch: { name?: string; role?: string } = {};
-          if (hasName) patch.name = body.name as string;
-          if (hasRole) patch.role = body.role as string;
-          const { error: profileError } = await service
-            .from('profiles')
-            .update(patch)
-            .eq('id', id);
-          if (profileError) throw profileError;
-        }
+        // `public.profiles` mirrors name, role and a copy of the email (used for
+        // display and RLS joins). Update every field in one call so the two
+        // tables never drift.
+        const { error: profileError } = await service
+          .from('profiles')
+          .update({ name, role, email })
+          .eq('id', id);
+        if (profileError) throw profileError;
 
         return json({ ok: true });
       } catch (error) {

@@ -429,6 +429,8 @@ Type: `PurchaseExtraFee` in `src/hooks/usePurchasePayments.ts`.
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz \| null | |
 | `role` | text \| null | `'ADMIN'` / `'CUSTOMER'`; `DEFAULT 'CUSTOMER'`, no CHECK — `null` acts as customer. No `username` column (login stays email/password). |
+| `name` | text \| null | display name — written by the `admin-users` Edge Function (kept in sync with `auth.users.user_metadata.name`). |
+| `email` | text \| null | **denormalized copy** of `auth.users.email` (the source of truth), kept in sync by the Edge Function. |
 
 ### Table `custom_articles_orders`
 

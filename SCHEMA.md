@@ -130,6 +130,8 @@ a CHECK (exactly one). `reason` is only used for custom orders.
 | `created_at` | timestamptz | |
 | `updated_at` | timestamptz \| null | |
 | `role` | text \| null | `'ADMIN'` / `'CUSTOMER'`; `DEFAULT 'CUSTOMER'`, no CHECK — `null` acts as customer |
+| `name` | text \| null | display name — written by the `admin-users` Edge Function on create/update (kept in sync with `auth.users.user_metadata.name`) |
+| `email` | text \| null | **denormalized copy** of `auth.users.email`, kept in sync by the Edge Function; `auth.users.email` is the source of truth |
 
 > No `username` column: login stays Supabase email/password. `role` defaults to
 > `'CUSTOMER'` but has **no CHECK** — `is_admin()` must match the casing
