@@ -105,7 +105,7 @@ function DeleteIcon() {
  * it owns `useAdminUsers` and renders its own collapsible section and its
  * dialogs as siblings (so a dialog is never hidden by the section folding).
  */
-export default function AdminPanel() {
+export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const { t } = useTranslation();
   const {
     users,
@@ -120,7 +120,7 @@ export default function AdminPanel() {
 
   useEffect(() => {
     fetchUsers();
-  }, [fetchUsers]);
+  }, [fetchUsers, refreshToken]);
 
   // `null` means "create"; an `AdminUser` means "edit" (see `usePresent`).
   const userDialog = usePresent<AdminUser | null>();

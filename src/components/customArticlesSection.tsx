@@ -32,7 +32,11 @@ function profileLabel(profile: Profile | undefined): string {
  * collapsible section and its dialog as siblings (so the dialog is never hidden
  * by the section folding).
  */
-export default function CustomArticlesSection() {
+export default function CustomArticlesSection({
+  refreshToken = 0,
+}: {
+  refreshToken?: number;
+}) {
   const { t } = useTranslation();
   const { formatCurrency, formatDate } = useFormatters();
   const {
@@ -69,11 +73,11 @@ export default function CustomArticlesSection() {
 
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+  }, [fetchOrders, refreshToken]);
 
   useEffect(() => {
     fetchProfiles();
-  }, [fetchProfiles]);
+  }, [fetchProfiles, refreshToken]);
 
   // profile_id -> Profile, for stamping each card with its owner.
   const profileById = useMemo(() => {

@@ -44,6 +44,22 @@ const emptyFormData: CreateProductInput = {
 type TabKey = 'products' | 'orders' | 'admin';
 const TAB_ORDER: TabKey[] = ['products', 'orders', 'admin'];
 
+// The active tab is mirrored in the URL query string so a reload (or a shared
+// link) lands back on the same section instead of resetting to "products".
+const TAB_PARAM = 'tab';
+
+function readTabFromUrl(): TabKey {
+  const param = new URLSearchParams(window.location.search).get(TAB_PARAM);
+  return param === 'orders' || param === 'admin' ? param : 'products';
+}
+
+function writeTabToUrl(tab: TabKey): void {
+  const url = new URL(window.location.href);
+  if (tab === 'products') url.searchParams.delete(TAB_PARAM);
+  else url.searchParams.set(TAB_PARAM, tab);
+  window.history.replaceState(null, '', url);
+}
+
 export default function Dashboard() {
   const { t } = useTranslation();
   // Money in the panel follows the interface language (see helpers/currency).
@@ -83,14 +99,29 @@ export default function Dashboard() {
   // Editing a purchase straight from the sales list — no product hop.
   const editPurchaseDialog = usePresent<ClientPurchaseWithProduct>();
 
-  // Which of the two views is showing, and refs to the tab buttons for the
-  // roving arrow-key focus (the ARIA tabs pattern).
-  const [activeTab, setActiveTab] = useState<TabKey>('products');
+  // Which section is showing, and refs to the tab buttons for the roving
+  // arrow-key focus (the ARIA tabs pattern). The initial tab is read from the
+  // URL query string, so a reload stays on the same section.
+  const [activeTab, setActiveTabState] = useState<TabKey>(readTabFromUrl);
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     products: null,
     orders: null,
     admin: null,
   });
+
+  // Selecting a tab also rewrites the URL, so the current section survives a
+  // reload and can be shared as a link. `replaceState` keeps each tab switch
+  // out of the browser's back/forward history.
+  const setActiveTab = (next: TabKey) => {
+    setActiveTabState(next);
+    writeTabToUrl(next);
+  };
+
+  // Bumped by a tab's reload button to re-run that tab's fetch. Orders and admin
+  // own their hooks inside their own components, so the parent just increments a
+  // token the child watches instead of reaching into its state.
+  const [ordersRefreshToken, setOrdersRefreshToken] = useState(0);
+  const [adminRefreshToken, setAdminRefreshToken] = useState(0);
 
   // Arrow keys move between tabs and select as they go (automatic activation);
   // Home/End jump to either end.
@@ -337,20 +368,6 @@ export default function Dashboard() {
             <h1 className="title">{t('nav.dashboardTitle')}</h1>
             <p className="textMuted">{t('nav.dashboardSubtitle')}</p>
           </div>
-
-          <div className="pageHeaderActions">
-            {activeTab === 'products' && (
-              <button
-                type="button"
-                onClick={handleRefresh}
-                className="btnIcon btnRefresh"
-                aria-label={t('nav.refreshAria')}
-                title={t('nav.refresh')}
-              >
-                <span aria-hidden="true">⟳</span>
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Two mutually exclusive views. The tabs own the switch; `aria-selected`
@@ -411,6 +428,18 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'products'}
         >
+          <div className="tabToolbar">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="btnIcon btnRefresh"
+              aria-label={t('nav.refreshProductsAria')}
+              title={t('nav.refresh')}
+            >
+              <span aria-hidden="true">⟳</span>
+            </button>
+          </div>
+
           {/* A failure that blocks the panel is a banner above it, never a toast:
               it stays on screen, names what failed and offers the retry. */}
           {error && (
@@ -528,7 +557,18 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'orders'}
         >
-          <CustomArticlesSection />
+          <div className="tabToolbar">
+            <button
+              type="button"
+              onClick={() => setOrdersRefreshToken((v) => v + 1)}
+              className="btnIcon btnRefresh"
+              aria-label={t('nav.refreshOrdersAria')}
+              title={t('nav.refresh')}
+            >
+              <span aria-hidden="true">⟳</span>
+            </button>
+          </div>
+          <CustomArticlesSection refreshToken={ordersRefreshToken} />
         </div>
 
         <div
@@ -538,7 +578,18 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'admin'}
         >
-          <AdminPanel />
+          <div className="tabToolbar">
+            <button
+              type="button"
+              onClick={() => setAdminRefreshToken((v) => v + 1)}
+              className="btnIcon btnRefresh"
+              aria-label={t('nav.refreshAdminAria')}
+              title={t('nav.refresh')}
+            >
+              <span aria-hidden="true">⟳</span>
+            </button>
+          </div>
+          <AdminPanel refreshToken={adminRefreshToken} />
         </div>
       </main>
 
