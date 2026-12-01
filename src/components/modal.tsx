@@ -23,6 +23,29 @@ interface ModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Nested dialogs each mount their own `Modal` (a detail view opens an edit form,
+// or a confirm opens on top), so a per-dialog "remember the old overflow, restore
+// it on unmount" lets an outer dialog restore `hidden` after an inner one already
+// released it (or vice-versa), leaving the page stuck unscrollable. A shared
+// counter locks the body once and releases it only when the last dialog closes.
+let scrollLockCount = 0;
+let bodyOverflowBeforeLock = '';
+
+function lockBodyScroll(): void {
+  if (scrollLockCount === 0) {
+    bodyOverflowBeforeLock = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  scrollLockCount++;
+}
+
+function unlockBodyScroll(): void {
+  scrollLockCount = Math.max(0, scrollLockCount - 1);
+  if (scrollLockCount === 0) {
+    document.body.style.overflow = bodyOverflowBeforeLock;
+  }
+}
+
 /**
  * Shared modal shell: dialog semantics + Escape to close + backdrop click +
  * a focus trap + focus restore + background scroll lock.
@@ -53,13 +76,12 @@ export default function Modal({
     };
   }, []);
 
-  // Lock background scroll while the dialog is open.
+  // Lock background scroll while the dialog is open. Reference-counted (see the
+  // helpers above) so a stack of dialogs releases the scroll lock only once the
+  // outermost one unmounts, regardless of the order they close in.
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    lockBodyScroll();
+    return () => unlockBodyScroll();
   }, []);
 
   // Move focus into the dialog on open (first control, else the card itself).
