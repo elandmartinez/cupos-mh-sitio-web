@@ -48,21 +48,20 @@
   display: block;
 }
 
-.authEyebrow {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 .authWordmark {
   margin: 0;
   max-width: 100%;
   font-size: var(--text-2xl);
   font-weight: 700;
-  color: var(--color-text);
+  /* The brand signature: the shop's name speaks in the Monster High violet,
+     echoing the logo above it. The submit button stays the solid accent. */
+  color: var(--color-primary);
+}
+
+.authTagline {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 /* ---- Card -------------------------------------------------------------- */
@@ -105,4 +104,66 @@
 .submitBtn {
   width: 100%;
   margin-top: var(--space-8);
+}
+
+/* Quiet recovery action parked under the primary — a text link, not a second
+   button, so it never competes with the one accent on screen. */
+.authFooter {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.authForgotLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 0.2em;
+}
+
+.authForgotLink:hover:not(:disabled),
+.authForgotLink:focus-visible {
+  color: var(--color-primary);
+  text-decoration-color: var(--color-primary);
+}
+
+.authForgotLink:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Success notice for the recovery link — a status, not an error. */
+.authResetNotice {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background-color: var(--color-success-subtle);
+  color: var(--color-success-text);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* On tall screens, center the hero + card so the primary action sits in reach
+   instead of hugging the top; the language switch stays pinned to the top by
+   the hero's top auto-margin and the card's bottom auto-margin. */
+@media (min-height: 700px) {
+  .authHero {
+    margin-top: auto;
+  }
+
+  .authCard {
+    margin-bottom: auto;
+  }
 }

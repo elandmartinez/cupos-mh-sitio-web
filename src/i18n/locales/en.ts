@@ -48,8 +48,8 @@ const en: EsResources = {
   },
 
   auth: {
-    eyebrow: 'And more.',
-    wordmark: 'Slot management',
+    wordmark: 'Corazón de Melón',
+    tagline: 'Slot management',
     title: 'Sign in',
     subtitle: 'Sign in with your email and password to open your panel.',
     email: 'Email',
@@ -59,7 +59,20 @@ const en: EsResources = {
     hidePassword: 'Hide password',
     submit: 'Sign in',
     submitting: 'Signing in…',
-    verifyingSession: 'Checking your session…',
+    openingPanel: 'Opening your panel…',
+    forgotPassword: 'Forgot your password?',
+    resetSending: 'Sending…',
+    resetSent: 'We sent a recovery link to {{email}}. Check your inbox.',
+    resetErrorGeneric: 'We couldn’t send the recovery link. Try again.',
+    errorInvalidCredentials: 'The email or password does not match. Check them and try again.',
+    errorEmailNotConfirmed:
+      'Your email is not confirmed yet. Confirm your account from the link we sent you.',
+    errorRateLimited: 'Too many attempts. Wait a moment and try again.',
+    errorNetwork: 'We couldn’t connect. Check your connection and try again.',
+    errorEmailRequired: 'Enter your email.',
+    errorEmailInvalid: 'Enter a valid email.',
+    errorPasswordRequired: 'Enter your password.',
+    errorGeneric: 'Could not sign in. Try again.',
   },
 
   products: {
@@ -314,7 +327,7 @@ const en: EsResources = {
   },
 
   meta: {
-    titleLogin: 'Sign in · Slot management',
+    titleLogin: 'Sign in · Corazón de Melón',
     titleDashboard: 'Management panel · Slots',
     titleNotFound: 'Page not found · Slot management',
     description: 'Manage slots, purchases and client payments.',

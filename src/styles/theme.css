@@ -387,7 +387,7 @@ h3 {
 }
 
 .passwordField .input {
-  padding-right: 2.75rem; /* room for the trailing toggle */
+  padding-right: 3.75rem; /* room for the 44px trailing toggle */
 }
 
 .passwordToggle {
@@ -398,8 +398,8 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
@@ -588,8 +588,8 @@ h3 {
 /* The code is a label, not a sentence: --text-xs + --tracking-label, the same
    rule the badges and field labels follow (`DESIGN.md` §3). */
 .langSwitchOption {
-  min-height: 1.75rem;
-  min-width: 2.5rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
   padding: 0 var(--space-8);
   font-size: var(--text-xs);
   font-weight: 600;

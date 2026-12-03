@@ -13,17 +13,22 @@
  */
 
 export type RepoResult<T> =
-  | { ok: true; data: T; error: null }
-  | { ok: false; data: null; error: string };
+  | { ok: true; data: T; error: null; code: null }
+  | { ok: false; data: null; error: string; code: string | null };
 
 /** Build a successful result. */
 export function repoSuccess<T>(data: T): RepoResult<T> {
-  return { ok: true, data, error: null };
+  return { ok: true, data, error: null, code: null };
 }
 
 /** Build a failure result out of a thrown or returned Supabase error. */
 export function repoFailure<T = never>(error: unknown, fallbackMessage: string): RepoResult<T> {
-  return { ok: false, data: null, error: toErrorMessage(error, fallbackMessage) };
+  return {
+    ok: false,
+    data: null,
+    error: toErrorMessage(error, fallbackMessage),
+    code: toErrorCode(error),
+  };
 }
 /**
  * Best-effort message extraction, in the app's own voice.
@@ -46,6 +51,32 @@ const KNOWN_ERRORS: Record<string, string> = {
   'NetworkError when attempting to fetch resource.':
     'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.',
 };
+
+/**
+ * The machine-readable twin of `KNOWN_ERRORS`: the same known Supabase failures,
+ * mapped to stable codes a screen can translate. `toErrorMessage` returns the
+ * hardcoded Spanish fallback; `repoFailure` also stamps this `code` so a screen
+ * can map `code -> t(...)` in the visitor's own language instead. `null` means
+ * "no known code" — the screen then falls back to its own generic copy.
+ */
+const ERROR_CODES: Record<string, string> = {
+  'Invalid login credentials': 'invalid_credentials',
+  'Email not confirmed': 'email_not_confirmed',
+  'Too many requests': 'rate_limited',
+  'Email rate limit exceeded': 'rate_limited',
+  'Failed to fetch': 'network',
+  'NetworkError when attempting to fetch resource.': 'network',
+};
+
+/** Best-effort stable error code from a thrown or returned Supabase error. */
+export function toErrorCode(error: unknown): string | null {
+  if (typeof error === 'string') return ERROR_CODES[error] ?? null;
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string') return ERROR_CODES[message] ?? null;
+  }
+  return null;
+}
 
 export function toErrorMessage(error: unknown, fallbackMessage: string): string {
   if (typeof error === 'string') {

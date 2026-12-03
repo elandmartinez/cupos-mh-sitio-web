@@ -58,8 +58,8 @@ const es = {
   },
 
   auth: {
-    eyebrow: 'Y más.',
-    wordmark: 'Gestión de cupos',
+    wordmark: 'Corazón de Melón',
+    tagline: 'Gestión de cupos',
     title: 'Inicia sesión',
     subtitle: 'Ingresa con tu correo y contraseña para ver tu panel.',
     email: 'Correo electrónico',
@@ -69,7 +69,21 @@ const es = {
     hidePassword: 'Ocultar contraseña',
     submit: 'Iniciar sesión',
     submitting: 'Iniciando sesión…',
-    verifyingSession: 'Verificando sesión…',
+    openingPanel: 'Abriendo tu panel…',
+    forgotPassword: '¿Olvidaste tu contraseña?',
+    resetSending: 'Enviando…',
+    resetSent: 'Te enviamos un enlace de recuperación a {{email}}. Revisa tu correo.',
+    resetErrorGeneric: 'No pudimos enviar el enlace de recuperación. Vuelve a intentarlo.',
+    errorInvalidCredentials:
+      'El correo o la contraseña no coinciden. Revísalos e inténtalo de nuevo.',
+    errorEmailNotConfirmed:
+      'Tu correo aún no está confirmado. Confirma tu cuenta desde el enlace que te enviamos.',
+    errorRateLimited: 'Demasiados intentos. Espera un momento e inténtalo de nuevo.',
+    errorNetwork: 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.',
+    errorEmailRequired: 'Escribe tu correo electrónico.',
+    errorEmailInvalid: 'Escribe un correo válido.',
+    errorPasswordRequired: 'Escribe tu contraseña.',
+    errorGeneric: 'No se pudo iniciar sesión. Vuelve a intentarlo.',
   },
 
   products: {
@@ -324,7 +338,7 @@ const es = {
   },
 
   meta: {
-    titleLogin: 'Iniciar sesión · Gestión de cupos',
+    titleLogin: 'Iniciar sesión · Corazón de Melón',
     titleDashboard: 'Panel de gestión · Cupos',
     titleNotFound: 'Página no encontrada · Gestión de cupos',
     description: 'Gestión de cupos, compras y pagos de clientes.',

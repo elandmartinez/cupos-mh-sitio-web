@@ -18,7 +18,7 @@ export const AuthGuard: React.FC<{ children: React.ReactNode }> = ({ children })
     return (
       <div className="statusMessage" role="status" aria-live="polite">
         <span className="spinner" aria-hidden="true" />
-        <span>{t('auth.verifyingSession')}</span>
+        <span>{t('auth.openingPanel')}</span>
       </div>
     );
   }

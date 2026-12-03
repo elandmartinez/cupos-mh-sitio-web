@@ -34,6 +34,24 @@ async function signInWithPassword(
   }
 }
 
+/**
+ * Email a password-recovery link to the given address.
+ *
+ * Always resolves success for a valid request — Supabase deliberately does not
+ * reveal whether the address exists, so an unknown email is still an `ok`
+ * result (the operator/customer just won't receive anything). Failures are
+ * transport/rate-limit problems, surfaced through `RepoResult` like any other.
+ */
+async function resetPasswordForEmail(email: string): Promise<RepoResult<null>> {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if (error) throw error;
+    return repoSuccess(null);
+  } catch (error) {
+    return repoFailure(error, 'No se pudo enviar el enlace de recuperación.');
+  }
+}
+
 /** Sign the current user out (clears the persisted session). */
 async function signOut(): Promise<RepoResult<null>> {
   try {
@@ -65,6 +83,7 @@ function onAuthStateChange(callback: (session: Session | null) => void): () => v
 export const authRepository = {
   getSession,
   signInWithPassword,
+  resetPasswordForEmail,
   signOut,
   onAuthStateChange,
 };

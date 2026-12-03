@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authRepository } from '../repositories/authRepository';
-import { LanguageSwitch, EyeIcon, EyeOffIcon } from './ui';
+import { LanguageSwitch, EyeIcon, EyeOffIcon, FieldError } from './ui';
 import monsterHighLogo from '../../public/monster-high-logo.png';
+
+/** Client-side email shape check — the server (Supabase) is the real gate. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * The sign-in screen. Copy-free by construction: every string comes from `t()`,
  * and `LanguageSwitch` (which renders unconditionally) is also what keeps
  * `<html lang>` and the shell's copy in step with the chosen language.
+ *
+ * Errors are validated and rendered in the app's own voice (both languages) —
+ * no native browser bubbles — and credential failures are mapped from a stable
+ * code so the message follows the visitor's language instead of a hardcoded one.
  */
 export default function LoginModal() {
   const { t } = useTranslation();
@@ -15,20 +22,58 @@ export default function LoginModal() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /** Map a repository error code to the visitor's language (sign-in verbs). */
+  function signInErrorMessage(code: string | null): string {
+    switch (code) {
+      case 'invalid_credentials':
+        return t('auth.errorInvalidCredentials');
+      case 'email_not_confirmed':
+        return t('auth.errorEmailNotConfirmed');
+      case 'rate_limited':
+        return t('auth.errorRateLimited');
+      case 'network':
+        return t('auth.errorNetwork');
+      default:
+        return t('auth.errorGeneric');
+    }
+  }
+
+  function validateEmail(value: string): string | null {
+    const trimmed = value.trim();
+    if (!trimmed) return t('auth.errorEmailRequired');
+    if (!EMAIL_PATTERN.test(trimmed)) return t('auth.errorEmailInvalid');
+    return null;
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
-    setErrorMsg(null);
+    const trimmedEmail = email.trim();
 
-    // The session is persisted by Supabase itself (and read back through
-    // AuthProvider) — the old localStorage copy was never read by anything.
-    const result = await authRepository.signInWithPassword(email, password);
+    // Client-side validation in the app's own voice — `noValidate` keeps the
+    // browser from competing with these messages in the browser's language.
+    const emailErr = validateEmail(trimmedEmail);
+    const passwordErr = password ? null : t('auth.errorPasswordRequired');
+
+    setEmailError(emailErr);
+    setPasswordError(passwordErr);
+    setAuthError(null);
+
+    if (emailErr || passwordErr) {
+      document.getElementById(emailErr ? 'email' : 'password')?.focus();
+      return;
+    }
+
+    setLoading(true);
+    const result = await authRepository.signInWithPassword(trimmedEmail, password);
 
     if (!result.ok) {
-      setErrorMsg(result.error);
+      setAuthError(signInErrorMessage(result.code));
       setLoading(false);
+      document.getElementById('email')?.focus();
       return;
     }
 
@@ -44,14 +89,9 @@ export default function LoginModal() {
       </div>
 
       <header className="authHero">
-        <img
-          src={monsterHighLogo.src}
-          alt="Monster High"
-          className="authLogo"
-          width="860"
-          height="213"
-        />
+        <img src={monsterHighLogo.src} alt="" className="authLogo" width="860" height="213" />
         <h1 className="authWordmark">{t('auth.wordmark')}</h1>
+        <p className="authTagline">{t('auth.tagline')}</p>
       </header>
 
       <section className="authCard" aria-labelledby="authTitle">
@@ -62,7 +102,7 @@ export default function LoginModal() {
           <p className="authSubtitle">{t('auth.subtitle')}</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="authForm">
+        <form onSubmit={handleSubmit} className="authForm" noValidate>
           <div className="fieldGroup">
             <label className="label" htmlFor="email">
               {t('auth.email')}
@@ -74,12 +114,16 @@ export default function LoginModal() {
               inputMode="email"
               autoComplete="username"
               spellCheck={false}
+              autoFocus
               className="input"
               placeholder={t('auth.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={emailError || authError ? true : undefined}
+              aria-describedby={emailError ? 'emailError' : authError ? 'authError' : undefined}
               required
             />
+            {emailError && <FieldError id="emailError" message={emailError} />}
           </div>
 
           <div className="fieldGroup">
@@ -96,8 +140,8 @@ export default function LoginModal() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={errorMsg ? true : undefined}
-                aria-describedby={errorMsg ? 'passwordError' : undefined}
+                aria-invalid={passwordError ? true : undefined}
+                aria-describedby={passwordError ? 'passwordError' : undefined}
                 required
               />
               <button
@@ -110,23 +154,14 @@ export default function LoginModal() {
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </div>
-            {/* A credentials failure belongs to the field it concerns — inline,
-                in place, with what to do next. Never a banner or a toast. */}
-            {errorMsg && (
-              <p className="fieldError" id="passwordError" role="alert">
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
-                  <path
-                    d="M8 4.6v4.1M8 11.1v.2"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span>{errorMsg}</span>
-              </p>
-            )}
+            {passwordError && <FieldError id="passwordError" message={passwordError} />}
           </div>
+
+          {authError && <FieldError id="authError" message={authError} />}
+
+          <span className="visuallyHidden" role="status" aria-live="polite">
+            {loading ? t('auth.submitting') : ''}
+          </span>
 
           <button type="submit" className="btnPrimary submitBtn" disabled={loading}>
             {loading ? (
@@ -138,6 +173,7 @@ export default function LoginModal() {
               t('auth.submit')
             )}
           </button>
+
         </form>
       </section>
     </div>
