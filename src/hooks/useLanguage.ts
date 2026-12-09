@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   applyLanguage,
@@ -14,6 +14,15 @@ import {
  * `language` is always `'es' | 'en'` — never `'es-CO'` — so the switch can
  * compare it exactly instead of pattern-matching a locale tag.
  *
+ * `language` is *derived* from the i18n singleton (`normaliseLanguage(i18n.language)`),
+ * never mirrored in local state. `useTranslation` already subscribes to
+ * `languageChanged` (via `useSyncExternalStore`), so this re-renders on every
+ * change and the derived value can never fall out of sync with the active
+ * language. That is what makes a stored English choice show up *selected* when
+ * the dashboard mounts — a separate `useState` used to miss the initial
+ * `languageChanged` (it fired before its listener was registered) and leave the
+ * switch stuck on Spanish even though the page had switched to English.
+ *
  * The i18n singleton starts deterministically at `es` so the SSR and the
  * browser's first paint agree (React hydration would abort on a mismatch). This
  * hook resolves the visitor's stored/browser language *after* hydration and
@@ -22,9 +31,7 @@ import {
  */
 export function useLanguage() {
   const { i18n } = useTranslation();
-  const [language, setLanguageState] = useState<AppLanguage>(() =>
-    normaliseLanguage(i18n.language)
-  );
+  const language: AppLanguage = normaliseLanguage(i18n.language);
 
   // Resolve the visitor's language (stored choice → browser hint) now that
   // we're hydrated. If it differs from the deterministic `es`, apply it — this
@@ -45,18 +52,6 @@ export function useLanguage() {
     } else {
       syncDocumentLanguage(resolved);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Track changes made anywhere, not just through `setLanguage` below. Also
-  // once, on mount: the listener is registered on the stable singleton (the
-  // wrapper delegates to it), so it must never be torn down and re-added.
-  useEffect(() => {
-    const handleChange = (next: string) => setLanguageState(normaliseLanguage(next));
-    i18n.on('languageChanged', handleChange);
-    return () => {
-      i18n.off('languageChanged', handleChange);
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
