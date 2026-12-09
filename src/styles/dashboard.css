@@ -282,6 +282,30 @@
   color: var(--color-text);
 }
 
+/* Itemized description on the product card, clamped so a long text ends in an
+   ellipsis instead of stretching the card. `pre-line` keeps newline-separated
+   items on their own lines. */
+.productDescription {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* Stock quantity — a muted count under the price/purchase row. */
+.productStock {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Value + purchase count: what is worth knowing before opening the card. */
 .productCardMeta {
   display: flex;

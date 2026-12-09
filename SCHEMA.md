@@ -61,6 +61,7 @@ decide what to show — frontend role-branching is UX only; RLS is the real boun
 | `name` | varchar \| null | used to derive the image storage path |
 | `description` | varchar \| null | |
 | `value` | bigint \| null | whole pesos |
+| `stock` | int \| null | whole units on hand |
 | `release_date` | date \| null | |
 | `image_path` | text \| null | **legacy** — the app never reads/writes it; the image lives in the `products-images` bucket |
 
@@ -297,3 +298,9 @@ create policy handmade_article_images_select_own on storage.objects
    `profiles(id)` on any insert that omits `profile_id` — which is the current
    `create()` path. Walk-ins must be `NULL`, so **drop those defaults** before the
    app writes purchases.
+8. **`products.stock` was added after the initial schema.** The column is nullable
+   and defaults to `NULL` for existing rows until populated. If it is not present
+   in the database yet, add it:
+   ```sql
+   alter table products add column stock int;
+   ```

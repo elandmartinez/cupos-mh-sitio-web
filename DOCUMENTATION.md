@@ -357,6 +357,7 @@ deliberately not done. Costs and the measured bundle delta are in §11 and §13.
 | `name` | text \| null | used to derive the image storage path. |
 | `description` | text \| null | |
 | `value` | int \| null | whole pesos (comment says `smallint`). |
+| `stock` | int \| null | whole units on hand. |
 | `release_date` | date \| null | |
 | `image_path` | text \| null | **legacy** — unused; the image lives in the `products-images` bucket. |
 

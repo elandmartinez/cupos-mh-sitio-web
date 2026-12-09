@@ -15,6 +15,8 @@ export interface Product {
   /** Whole pesos. */
   value: number | null;
   release_date: string | null;
+  /** Whole units on hand. */
+  stock: number | null;
   /**
    * Legacy text column. The app never reads or writes it: the image lives in
    * the private `products-images` bucket under a path derived from
@@ -28,7 +30,7 @@ export interface Product {
  * database (`id`, `created_at`) or by the repository/storage layer
  * (`updated_at`, `image_path`).
  */
-export type ProductFields = Pick<Product, 'name' | 'description' | 'value' | 'release_date'>;
+export type ProductFields = Pick<Product, 'name' | 'description' | 'value' | 'release_date' | 'stock'>;
 
 /** New product — every editable column is supplied (nulls are allowed). */
 export type CreateProductInput = ProductFields;

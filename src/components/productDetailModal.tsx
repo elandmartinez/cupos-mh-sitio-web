@@ -113,6 +113,11 @@ export default function ProductDetailModal({
           </div>
 
           <div className="productDetailEntry">
+            <dt className="productDetailLabel">{t('products.detailStock')}</dt>
+            <dd className="productDetailValue tabular">{product.stock ?? 0}</dd>
+          </div>
+
+          <div className="productDetailEntry">
             <dt className="productDetailLabel">{t('products.detailPurchases')}</dt>
             <dd className="productDetailValue tabular">{purchaseCount}</dd>
           </div>

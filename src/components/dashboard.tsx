@@ -35,6 +35,7 @@ const emptyFormData: CreateProductInput = {
   name: '',
   description: '',
   value: 0,
+  stock: 0,
   release_date: '',
 };
 
@@ -217,7 +218,7 @@ export default function Dashboard() {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'value' ? (value ? parseInt(value, 10) : null) : value,
+      [name]: name === 'value' || name === 'stock' ? (value ? parseInt(value, 10) : null) : value,
     }));
   };
 
@@ -259,6 +260,7 @@ export default function Dashboard() {
       name: product.name || '',
       description: product.description || '',
       value: product.value || 0,
+      stock: product.stock ?? 0,
       release_date: product.release_date || '',
     });
     clearPendingImage();
@@ -517,6 +519,9 @@ export default function Dashboard() {
                           </div>
                           <div className="productCardBody">
                             <p className="productName">{product.name}</p>
+                            {product.description && (
+                              <p className="productDescription">{product.description}</p>
+                            )}
                             <div className="productCardMeta">
                               <p className="productValue">
                                 <img
@@ -531,6 +536,9 @@ export default function Dashboard() {
                                 {t('products.purchasesCount', { count: productPurchases.length })}
                               </p>
                             </div>
+                            <p className="productStock">
+                              {t('products.stockCount', { count: product.stock ?? 0 })}
+                            </p>
                           </div>
                         </article>
                       );
@@ -678,6 +686,22 @@ export default function Dashboard() {
                 inputMode="numeric"
                 min="0"
                 value={formData.value ?? ''}
+                onChange={handleInputChange}
+                className="input"
+              />
+            </div>
+
+            <div className="fieldGroup">
+              <label className="label" htmlFor="productStock">
+                {t('products.stock')}
+              </label>
+              <input
+                id="productStock"
+                type="number"
+                name="stock"
+                inputMode="numeric"
+                min="0"
+                value={formData.stock ?? ''}
                 onChange={handleInputChange}
                 className="input"
               />

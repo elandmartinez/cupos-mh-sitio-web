@@ -95,6 +95,8 @@ const en: EsResources = {
     name: 'Name',
     description: 'Description',
     value: 'Value',
+    stock: 'Stock',
+    stockCount: '{{count}} in stock',
     releaseDate: 'Release date',
     image: 'Image',
     imageHint: 'JPG or PNG. Saving replaces the current image.',
@@ -104,6 +106,7 @@ const en: EsResources = {
     detailDescription: 'Description',
     detailRelease: 'Release',
     detailValue: 'Value',
+    detailStock: 'Stock',
     detailPurchases: 'Purchases',
     openPurchases: 'Purchases',
 

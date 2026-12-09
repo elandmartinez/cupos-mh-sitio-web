@@ -106,6 +106,8 @@ const es = {
     name: 'Nombre',
     description: 'Descripción',
     value: 'Valor',
+    stock: 'Stock',
+    stockCount: '{{count}} en stock',
     releaseDate: 'Fecha de lanzamiento',
     image: 'Imagen',
     imageHint: 'JPG o PNG. Al guardar se reemplaza la imagen actual.',
@@ -115,6 +117,7 @@ const es = {
     detailDescription: 'Descripción',
     detailRelease: 'Lanzamiento',
     detailValue: 'Valor',
+    detailStock: 'Stock',
     detailPurchases: 'Compras',
     openPurchases: 'Compras',
 
