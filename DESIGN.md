@@ -72,12 +72,20 @@ re-tune. Consistency is achieved through *restrained usage*, not hue changes.
 `--color-money` is `#16a34a` — a light dollar-bill green reserved for product
 price values (paired with the `/dollar-symbol.png` icon on the product card).
 
+`--color-advisor` is `#15803d` (green-700, with `-hover` `#166534` / `-active`
+`#14532d`) — the **one deliberate second action color**, a solid green reserved
+for the customer "Adquirir con un asesor" button (a future WhatsApp affordance).
+Like `--color-money`, it lives outside the accent family on purpose and is never
+used for decoration.
+
 **Rules**
 
 - One accent, on one thing per screen (the primary action). Everything else is
   slate plus, where status is involved, a semantic badge.
 - **There is no second accent and no brand gradient.** Emphasis comes from
-  weight, size and the accent — never from a new hue.
+  weight, size and the accent — never from a new hue. The single, documented
+  exception is the advisor CTA: `--color-advisor` appears only on that one
+  green button and nowhere else.
 - One gray family only: cool slate. Do not introduce warm/taupe grays.
 - Never pure `#000`, and never gray-black shadows. Shadows are tinted with the
   ink hue — `rgba(15, 23, 42, …)`.

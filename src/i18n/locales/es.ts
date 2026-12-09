@@ -330,6 +330,11 @@ const es = {
     ordersLoading: 'Cargando pedidos…',
     purchaseDate: 'Fecha de compra',
     total: 'Total',
+    suggestedTitle: 'Productos sugeridos',
+    suggestedPrevAria: 'Ver productos anteriores',
+    suggestedNextAria: 'Ver productos siguientes',
+    suggestedPriceLabel: 'Precio',
+    advisorAction: 'Adquirir con un asesor',
   },
 
   errors: {

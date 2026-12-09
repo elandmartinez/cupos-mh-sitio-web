@@ -319,6 +319,11 @@ const en: EsResources = {
     ordersLoading: 'Loading orders…',
     purchaseDate: 'Purchase date',
     total: 'Total',
+    suggestedTitle: 'Suggested products',
+    suggestedPrevAria: 'See previous products',
+    suggestedNextAria: 'See next products',
+    suggestedPriceLabel: 'Price',
+    advisorAction: 'Purchase with an advisor',
   },
 
   errors: {

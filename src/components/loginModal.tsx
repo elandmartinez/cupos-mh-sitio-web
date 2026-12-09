@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authRepository } from '../repositories/authRepository';
 import { LanguageSwitch, EyeIcon, EyeOffIcon, FieldError } from './ui';
@@ -25,6 +25,16 @@ export default function LoginModal() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  // Focus the email field once the form has hydrated. `autoFocus` is avoided on
+  // purpose: on an SSR'd island it can abort React 19 hydration, which leaves the
+  // whole island inert (the submit handler never attaches, so the native form
+  // submits and the page reloads; the language switch dies with it). A ref +
+  // effect runs *after* hydration, so it moves focus without that risk.
+  useEffect(() => {
+    emailRef.current?.focus();
+  }, []);
 
   /** Map a repository error code to the visitor's language (sign-in verbs). */
   function signInErrorMessage(code: string | null): string {
@@ -109,12 +119,12 @@ export default function LoginModal() {
             </label>
             <input
               id="email"
+              ref={emailRef}
               name="email"
               type="email"
               inputMode="email"
               autoComplete="username"
               spellCheck={false}
-              autoFocus
               className="input"
               placeholder={t('auth.emailPlaceholder')}
               value={email}

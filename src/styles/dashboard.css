@@ -1591,6 +1591,190 @@
 }
 
 /* ---------------------------------------------------------------------- */
+/* Suggested-products carousel — customers only                           */
+/* A horizontal strip of product cards with side arrows. Each card is     */
+/* image + name only; the strip never auto-advances.                      */
+/* ---------------------------------------------------------------------- */
+
+/* The strip: the track scrolls, the arrows float over its edges. */
+.suggestedCarousel {
+  position: relative;
+}
+
+/* The horizontally-scrolling strip. Scrollbars are hidden globally, so the
+   half-visible edge card is the affordance that there is more. The side
+   padding reserves room for the floating arrows. */
+.suggestedTrack {
+  display: flex;
+  gap: var(--space-12);
+  overflow-x: auto;
+  padding: var(--space-8) var(--space-48);
+}
+
+/* The loading twin: same gaps, static, no scroll and no arrow reserve. */
+.suggestedTrack--static {
+  overflow: hidden;
+  padding: var(--space-8) 0;
+}
+
+/* A card is a real <button>: image on top, name underneath. `overflow: hidden`
+   clips the image to the card's rounded corners — the "smooth edges". */
+.suggestedCard {
+  flex: 0 0 auto;
+  width: 11rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.suggestedCard:hover {
+  border-color: var(--color-primary);
+  box-shadow: 1px 1px 10px var(--color-hover-primary);
+}
+
+.suggestedCard:active {
+  border-color: var(--color-primary-active);
+}
+
+/* The square image well. */
+.suggestedCardMedia {
+  display: block;
+  aspect-ratio: 1 / 1;
+  background-color: var(--color-surface-sunken);
+}
+
+.suggestedCardImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.suggestedCardName {
+  display: block;
+  padding: 0 var(--space-12) var(--space-12);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Loading placeholder card: same width, image block plus a name line. */
+.suggestedSkeleton {
+  flex: 0 0 auto;
+  width: 11rem;
+  aspect-ratio: 1 / 1.25;
+  border-radius: var(--radius-lg);
+}
+
+/* The floating side arrows. White circles over the strip's edges; the disabled
+   state dims the affordance when there is nothing further to move. */
+.suggestedArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-elevated);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.suggestedArrow svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.suggestedArrow--prev {
+  left: 0;
+}
+
+.suggestedArrow--next {
+  right: 0;
+}
+
+.suggestedArrow:hover:not(:disabled) {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.suggestedArrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* The read-only detail the card opens: image, name, price and the advisor CTA. */
+.advisorDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.advisorDialogImage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.advisorDialogPrice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-12);
+  background-color: var(--color-surface-subtle);
+  border-radius: var(--radius-md);
+}
+
+.advisorDialogPrice dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.advisorDialogPrice dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.advisorDialogAction {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------------- */
 /* Breakpoints — progressively enhance for tablet/desktop                 */
 /* ---------------------------------------------------------------------- */
 

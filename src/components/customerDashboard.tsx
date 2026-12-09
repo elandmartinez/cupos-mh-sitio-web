@@ -16,6 +16,7 @@ import PurchaseStatusProgress from './purchaseStatusProgress';
 import EmptyState from './emptyState';
 import Modal from './modal';
 import Button from './button';
+import SuggestedProductsCarousel from './suggestedProductsCarousel';
 import { LanguageSwitch, SkeletonList } from './ui';
 import monsterHighLogo from '../../public/monster-high-logo.png';
 import type { ClientPurchaseWithProduct } from '../hooks/useClientPurchases';
@@ -224,6 +225,8 @@ export default function CustomerDashboard() {
               </ul>
             )}
           </CollapsibleSection>
+
+          <SuggestedProductsCarousel />
 
           <CollapsibleSection title={t('customer.ordersSection')} meta={ordersMeta}>
             {ordersLoading && orders.length === 0 ? (

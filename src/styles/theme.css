@@ -52,6 +52,15 @@
   --color-info: #3b82f6;
   --color-money: #72b940; /* light dollar-bill green — price values */
 
+  /* --- Advisor CTA (WhatsApp) ------------------------------------------
+     The one deliberate *second* action color: a solid green for the
+     "Adquirir con un asesor" button that will eventually open a WhatsApp
+     chat. It sits outside the accent family on purpose (like
+     --color-money above), green-700 so white text clears 4.5:1. */
+  --color-advisor: #15803d;
+  --color-advisor-hover: #166534;
+  --color-advisor-active: #14532d;
+
   /* --- Shape ----------------------------------------------------------- */
   --radius-sm: 4px; /* badges, small chips */
   --radius-md: 8px; /* default — buttons, inputs */
@@ -428,6 +437,7 @@ h3 {
 .btnSecondary,
 .btnGhost,
 .btnDanger,
+.btnAdvisor,
 .btnIcon {
   display: inline-flex;
   align-items: center;
@@ -455,6 +465,7 @@ h3 {
 .btnSecondary:active:not(:disabled),
 .btnGhost:active:not(:disabled),
 .btnDanger:active:not(:disabled),
+.btnAdvisor:active:not(:disabled),
 .btnIcon:active:not(:disabled) {
   transform: translateY(1px);
 }
@@ -537,10 +548,30 @@ h3 {
   background-color: var(--color-danger-active);
 }
 
+/* The advisor CTA — a solid green that will open a WhatsApp chat. Green-700
+   with white text (4.9:1); the same hover/active step pattern as the primary. */
+.btnAdvisor {
+  background-color: var(--color-advisor);
+  border-color: var(--color-advisor);
+  color: var(--color-on-primary);
+  transition: all var(--duration-slow) var(--ease-standard);
+}
+
+.btnAdvisor:hover:not(:disabled) {
+  background-color: var(--color-advisor-hover);
+  border-color: var(--color-advisor-hover);
+}
+
+.btnAdvisor:active:not(:disabled) {
+  background-color: var(--color-advisor-active);
+  border-color: var(--color-advisor-active);
+}
+
 .btnPrimary:disabled,
 .btnSecondary:disabled,
 .btnGhost:disabled,
 .btnDanger:disabled,
+.btnAdvisor:disabled,
 .btnIcon:disabled {
   opacity: 0.5;
   cursor: not-allowed;
