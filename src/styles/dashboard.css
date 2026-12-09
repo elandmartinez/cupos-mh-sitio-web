@@ -1777,8 +1777,10 @@
   gap: var(--space-8);
   margin: 0;
   padding: var(--space-12);
-  background-color: var(--color-surface-subtle);
   border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  color: var(--color-success-text);
 }
 
 .advisorDialogPrice dt {
@@ -1790,8 +1792,43 @@
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The product's prose description, shown under the image. A labelled field
+   (label above the value) so it reads as data rather than decoration; the value
+   is empty when the product has no description. `pre-line` keeps newline-
+   separated items on their own lines. */
+.advisorDialogDescription {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-12);
+  padding-bottom: var(--space-16);
+  background-color: var(--color-surface-subtle);
+}
+
+.advisorDialogDescription dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.advisorDialogDescription dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  white-space: pre-line;
+}
+
+/* Availability count, between the price and the advisor CTA. */
+.advisorDialogStock {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+  padding: var(--space-12);
 }
 
 .advisorDialogAction {

@@ -325,6 +325,7 @@ const en: EsResources = {
     suggestedTitle: 'Suggested products',
     suggestedPrevAria: 'See previous products',
     suggestedNextAria: 'See next products',
+    suggestedDescriptionLabel: 'Description',
     suggestedPriceLabel: 'Price',
     advisorAction: 'Purchase with an advisor',
   },

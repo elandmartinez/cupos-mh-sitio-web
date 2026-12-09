@@ -18,8 +18,9 @@ import Button from './button';
  * It never auto-advances: the only movement is the visitor pressing the side
  * arrows, each disabled when there is nothing further in that direction. Each
  * card shows just the image and the name; tapping a card opens a read-only
- * detail (image, name, price) with a green "Adquirir con un asesor" button that
- * is deliberately inert for now (it will later open a WhatsApp chat).
+ * detail (image, name, description, price, stock) with a green "Adquirir con un
+ * asesor" button that is deliberately inert for now (it will later open a
+ * WhatsApp chat).
  */
 export default function SuggestedProductsCarousel() {
   const { t } = useTranslation();
@@ -196,10 +197,19 @@ export default function SuggestedProductsCarousel() {
               getSignedUrl={getSignedUrl}
               className="advisorDialogImage"
             />
-            <dl className="advisorDialogPrice">
-              <dt>{t('customer.suggestedPriceLabel')}</dt>
-              <dd>{detailPrice}</dd>
+            <dl className="advisorDialogDescription">
+              <dt>{t('customer.suggestedDescriptionLabel')}</dt>
+              <dd>{detailProduct.description || 'N/A'}</dd>
             </dl>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
+              <dl className="advisorDialogPrice">
+                <dt>{t('customer.suggestedPriceLabel')}</dt>
+                <dd>{detailPrice}</dd>
+              </dl>
+              <p className="advisorDialogStock">
+                {t('products.stockCount', { count: detailProduct.stock ?? 0 })}
+              </p>
+            </div>
             <button type="button" className="btnAdvisor advisorDialogAction">
               {t('customer.advisorAction')}
             </button>

@@ -336,6 +336,7 @@ const es = {
     suggestedTitle: 'Productos sugeridos',
     suggestedPrevAria: 'Ver productos anteriores',
     suggestedNextAria: 'Ver productos siguientes',
+    suggestedDescriptionLabel: 'Descripción',
     suggestedPriceLabel: 'Precio',
     advisorAction: 'Adquirir con un asesor',
   },
