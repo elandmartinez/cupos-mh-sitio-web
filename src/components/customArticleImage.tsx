@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import ImageSkeleton from './ui/imageSkeleton';
 
 interface CustomArticleImageRef {
   id: number;
@@ -23,8 +24,9 @@ interface CustomArticleImageProps {
  * Mirrors `ProductImage` for the `handmade-article-images` bucket: the bucket is
  * private, so every read goes through `createSignedUrl` (an async call), and this
  * component owns fetching + caching its own signed URL instead of the parent
- * building a `src` string inline. Renders nothing while loading, and a muted
- * placeholder (calling `onMissing`) when the order has no image yet.
+ * building a `src` string inline. Shows a shimmer placeholder while loading,
+ * and a muted "no image" placeholder (calling `onMissing`) when the order has
+ * no image yet.
  */
 export default function CustomArticleImage({
   order,
@@ -63,7 +65,7 @@ export default function CustomArticleImage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order.id, order.profile_id, imageVersion]);
 
-  if (status === 'loading') return null;
+  if (status === 'loading') return <ImageSkeleton className={className} />;
 
   if (status === 'missing') {
     return (

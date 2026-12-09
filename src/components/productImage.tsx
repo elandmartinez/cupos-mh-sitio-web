@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ImageSkeleton from './ui/imageSkeleton';
 
 interface ProductImageRef {
   id: number;
@@ -27,8 +28,9 @@ interface ProductImageProps {
  * component owns fetching + caching its own signed URL instead of the
  * parent building a `src` string inline.
  *
- * Renders nothing while loading, and nothing (calling `onMissing`) when the
- * product has no image yet or the URL request fails.
+ * Shows a shimmer placeholder while the signed URL is being fetched, and
+ * renders nothing (calling `onMissing`) when the product has no image yet or
+ * the URL request fails.
  */
 export default function ProductImage({
   product,
@@ -38,17 +40,21 @@ export default function ProductImage({
   alt = '',
   onMissing,
 }: ProductImageProps) {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setStatus('loading');
     setSrc(null);
 
     getSignedUrl(product).then((url) => {
       if (cancelled) return;
       if (url) {
         setSrc(url);
+        setStatus('ready');
       } else {
+        setStatus('missing');
         onMissing?.();
       }
     });
@@ -63,7 +69,8 @@ export default function ProductImage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id, product.name, imageVersion]);
 
-  if (!src) return null;
+  if (status === 'loading') return <ImageSkeleton className={className} />;
+  if (status === 'missing' || !src) return null;
 
   return (
     // Intrinsic size comes from the 16/9 card aspect (1/1 in the preview grid),

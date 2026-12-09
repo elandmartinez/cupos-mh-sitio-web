@@ -920,6 +920,22 @@ h3 {
   border-radius: var(--radius-md);
 }
 
+/* The loading twin of an image. Shares the image's own class, so it inherits
+   the image's geometry (aspect-ratio, width/height, corners) and only adds the
+   shimmer. No border-radius of its own: the image's class owns that. */
+.imageSkeleton {
+  display: block;
+  background-color: var(--color-surface-sunken);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-surface-sunken) 0%,
+    var(--color-border) 50%,
+    var(--color-surface-sunken) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s var(--ease-standard) infinite;
+}
+
 /* Widths are the one thing the shape cannot inherit from the real content, so
    they come as a small named set: named for what they stand in for, not for a
    percentage, so nothing in a component has to invent a number. */
@@ -946,7 +962,8 @@ h3 {
 /* A shimmer cannot run when motion is unwelcome; a flat fill still reads as
    "space reserved", which is the whole job. */
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .imageSkeleton {
     background-image: none;
     animation: none;
   }
