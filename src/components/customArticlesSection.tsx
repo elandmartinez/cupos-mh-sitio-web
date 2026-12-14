@@ -185,42 +185,14 @@ export default function CustomArticlesSection() {
             fetchProfiles();
           }}
           refreshLabel={t('nav.refreshOrdersAria')}
-        />
-        {loading && orders.length === 0 ? (
-          <SkeletonList label={t('customOrders.loading')} />
-        ) : orders.length === 0 ? (
-          <EmptyState
-            art="sales"
-            title={t('customOrders.emptyTitle')}
-            body={t('customOrders.emptyBody')}
-            action={
-              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
-                {t('customOrders.new')}
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            <div className="pageHeaderActions" style={{ marginBottom: 'var(--space-12)' }}>
-              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
-                {t('customOrders.new')}
-              </Button>
-            </div>
-            <div className="filterRow">
-              <div className="fieldGroup searchField">
-                <label className="label" htmlFor="customOrderSearch">
-                  {t('customOrders.searchLabel')}
-                </label>
-                <input
-                  id="customOrderSearch"
-                  className="input"
-                  type="search"
-                  placeholder={t('customOrders.searchPlaceholder')}
-                  value={searchInput}
-                  onChange={handleSearchChange}
-                />
-              </div>
-              <div className="fieldGroup filterSelectField">
+          extra={{
+            active: clientFilter !== 'all',
+            onClear: () => {
+              setClientFilter('all');
+              setPage(0);
+            },
+            field: (
+              <div className="fieldGroup">
                 <label className="label" htmlFor="customOrderClientFilter">
                   {t('customOrders.filterClient')}
                 </label>
@@ -241,6 +213,41 @@ export default function CustomArticlesSection() {
                   ))}
                 </select>
               </div>
+            ),
+          }}
+        />
+        {loading && orders.length === 0 ? (
+          <SkeletonList label={t('customOrders.loading')} />
+        ) : orders.length === 0 ? (
+          <EmptyState
+            art="sales"
+            title={t('customOrders.emptyTitle')}
+            body={t('customOrders.emptyBody')}
+            action={
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+                {t('customOrders.new')}
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="filterRow">
+              <div className="fieldGroup searchField">
+                <label className="label" htmlFor="customOrderSearch">
+                  {t('customOrders.searchLabel')}
+                </label>
+                <input
+                  id="customOrderSearch"
+                  className="input"
+                  type="search"
+                  placeholder={t('customOrders.searchPlaceholder')}
+                  value={searchInput}
+                  onChange={handleSearchChange}
+                />
+              </div>
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+                {t('customOrders.new')}
+              </Button>
             </div>
             <p className="customOrderCount">
               {t('customOrders.count', { count: filteredOrders.length })}

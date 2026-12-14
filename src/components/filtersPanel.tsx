@@ -1,5 +1,5 @@
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCollapsiblePanel } from '../hooks/useCollapsiblePanel';
 import { countActiveFilters, EMPTY_FILTERS, type ListFilters } from '../helpers/listFilters';
@@ -16,6 +16,11 @@ interface FiltersPanelProps {
   /** Reloads the filtered list; its button sits at the far end of the bar. */
   onRefresh: () => void;
   refreshLabel: string;
+  /**
+   * A list-specific field shown first in the section. It counts towards the
+   * badge while `active`, and "Limpiar filtros" resets it through `onClear`.
+   */
+  extra?: { field: ReactNode; active: boolean; onClear: () => void };
 }
 
 /**
@@ -30,6 +35,7 @@ export default function FiltersPanel({
   sortOptions,
   onRefresh,
   refreshLabel,
+  extra,
 }: FiltersPanelProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -37,7 +43,7 @@ export default function FiltersPanel({
   // `DateInput` keeps its own text, so clearing has to remount it.
   const [resetKey, setResetKey] = useState(0);
   const { ref, hidden } = useCollapsiblePanel(open);
-  const active = countActiveFilters(value);
+  const active = countActiveFilters(value) + (extra?.active ? 1 : 0);
 
   const set = (patch: Partial<ListFilters>) => onChange({ ...value, ...patch });
   const toPrice = (raw: string) => (raw === '' ? null : Number(raw));
@@ -74,6 +80,7 @@ export default function FiltersPanel({
 
       <div id={id} ref={ref} hidden={hidden}>
         <div className="filtersPanel">
+          {extra?.field}
           <fieldset className="filtersGroup">
             <legend className="label">{dateLabel}</legend>
             <div className="fieldGroup">
@@ -151,6 +158,7 @@ export default function FiltersPanel({
             disabled={active === 0}
             onClick={() => {
               onChange(EMPTY_FILTERS);
+              extra?.onClear();
               setResetKey((k) => k + 1);
             }}
           >

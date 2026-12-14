@@ -1418,13 +1418,6 @@
   min-width: 0;
 }
 
-/* The labelled client-filter group keeps the select's width even though the
-   label now sits above it (the old width lived on the select itself). */
-.filterSelectField {
-  flex: 0 1 16rem;
-  min-width: 9rem;
-}
-
 /* A section toolbar: a labelled search beside the section's primary action
    (the admin panel's "Nuevo usuario" row). Stacks on a phone — search full
    width over the button — then sits the two in one row from 480px up, the

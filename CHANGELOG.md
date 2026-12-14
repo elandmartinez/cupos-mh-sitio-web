@@ -16,6 +16,8 @@ apart from what has been sold.
   date, total owed, client or product name) and custom orders (delivery date,
   total owed, order name). Filtering is client-side on rows already loaded.
 - The reload button of both filtered lists sits at the far right of the filters bar.
+- The orders client filter moved inside the filters section, and "Nuevo pedido"
+  sits beside the order search field.
 
 ---
 ## 2026-12-13 — Monster High design refresh
