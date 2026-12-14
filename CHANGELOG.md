@@ -5,6 +5,18 @@ today and `DESIGN.md` for how it looks; this file records the reasoning behind t
 that produced them. Newest entry first.
 
 ---
+## 2026-12-13 — Admin filters and product sub-tabs
+
+**Why:** find sales and orders by date, price or name, and keep the catalogue
+apart from what has been sold.
+
+- "Mis productos" now has two sub-tabs, "Productos" and "Productos vendidos"
+  (kept in the URL as `?view=sold`); they replace the two collapsible sections.
+- New `FiltersPanel` and `helpers/listFilters.ts`, used by sold products (sale
+  date, total owed, client or product name) and custom orders (delivery date,
+  total owed, order name). Filtering is client-side on rows already loaded.
+
+---
 ## 2026-12-13 — Monster High design refresh
 
 **Why:** bring the code in line with the refreshed `DESIGN.md`: character on the

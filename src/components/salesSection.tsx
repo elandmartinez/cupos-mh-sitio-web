@@ -1,4 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import FiltersPanel from './filtersPanel';
+import Button from './button';
+import { applyFilters, EMPTY_FILTERS } from '../helpers/listFilters';
 import { activateOnEnterOrSpace } from '../helpers/keyboard';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from '../hooks/useFormatters';
@@ -39,15 +42,26 @@ export default function SalesSection({
   // Signed URLs for the product thumbnails on each row.
   const { getSignedUrl } = useProductImages();
 
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // Bumped to remount the panel when the filters are cleared from outside it.
+  const [panelKey, setPanelKey] = useState(0);
+
   // Pending first — the reason to open this list — then the newest-first order
-  // the query returned (Array#sort is stable, so equal keys keep it).
-  const sortedPurchases = useMemo(
-    () =>
-      [...purchases].sort(
-        (a, b) => Number(Boolean(a.is_fully_paid)) - Number(Boolean(b.is_fully_paid))
-      ),
-    [purchases]
-  );
+  // the query returned (Array#sort is stable, so equal keys keep it). A chosen
+  // alphabetical order replaces that.
+  const sortedPurchases = useMemo(() => {
+    const base = [...purchases].sort(
+      (a, b) => Number(Boolean(a.is_fully_paid)) - Number(Boolean(b.is_fully_paid))
+    );
+    return applyFilters(base, filters, {
+      date: (p) => p.created_at,
+      price: (p) => (p.agreed_fees ?? 0) + (p.extra_charges_total ?? 0),
+      names: {
+        client: (p) => p.client_name ?? '',
+        product: (p) => p.product?.name ?? '',
+      },
+    });
+  }, [purchases, filters]);
 
   if (error) {
     // Page-level failure: a persistent banner, not a toast, with the retry in it.
@@ -69,11 +83,40 @@ export default function SalesSection({
     return <SkeletonList label={t('sales.loading')} />;
   }
 
-  if (sortedPurchases.length === 0) {
+  if (purchases.length === 0) {
     return <EmptyState art="sales" title={t('sales.emptyTitle')} body={t('sales.emptyBody')} />;
   }
 
   return (
+    <>
+      <FiltersPanel
+        key={panelKey}
+        value={filters}
+        onChange={setFilters}
+        dateLabel={t('filters.saleDate')}
+        sortOptions={[
+          { value: 'client:asc', label: t('filters.clientAsc') },
+          { value: 'client:desc', label: t('filters.clientDesc') },
+          { value: 'product:asc', label: t('filters.productAsc') },
+          { value: 'product:desc', label: t('filters.productDesc') },
+        ]}
+      />
+      {sortedPurchases.length === 0 && (
+        <EmptyState
+          art="sales"
+          title={t('filters.noResultsTitle')}
+          body={t('filters.noResultsBody')}
+          action={
+            <Button variant="secondary" onClick={() => {
+              setFilters(EMPTY_FILTERS);
+              setPanelKey((k) => k + 1);
+            }}
+          >
+              {t('filters.clear')}
+            </Button>
+          }
+        />
+      )}
     <ul className="salesList">
       {sortedPurchases.map((purchase) => {
         const isFullyPaid = Boolean(purchase.is_fully_paid);
@@ -169,5 +212,6 @@ export default function SalesSection({
         );
       })}
     </ul>
+    </>
   );
 }

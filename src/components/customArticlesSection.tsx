@@ -8,6 +8,8 @@ import { usePresent } from '../hooks/usePresent';
 import { useFormatters } from '../hooks/useFormatters';
 import CollapsibleSection from './collapsibleSection';
 import EmptyState from './emptyState';
+import FiltersPanel from './filtersPanel';
+import { applyFilters, EMPTY_FILTERS } from '../helpers/listFilters';
 import Button from './button';
 import { SkeletonList, SkeletonCard, Pagination } from './ui';
 import { useCustomArticleImages } from '../hooks/useCustomArticleImages';
@@ -72,6 +74,8 @@ export default function CustomArticlesSection({
   // The search box's local text, applied client-side to the full order list.
   const [searchInput, setSearchInput] = useState('');
 
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders, refreshToken]);
@@ -89,12 +93,18 @@ export default function CustomArticlesSection({
 
   const filteredOrders = useMemo(() => {
     const q = searchInput.trim().toLowerCase();
-    return orders.filter((order) => {
+    const matches = orders.filter((order) => {
       if (clientFilter !== 'all' && order.profile_id !== clientFilter) return false;
       if (q && !(order.name || '').toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [orders, clientFilter, searchInput]);
+    return applyFilters(matches, filters, {
+      date: (order) => order.date_to_deliver,
+      price: (order) =>
+        (order.track?.agreed_fees ?? 0) + (order.track?.extra_charges_total ?? 0),
+      names: { name: (order) => order.name ?? '' },
+    });
+  }, [orders, clientFilter, searchInput, filters]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
   const currentPage = Math.min(page, totalPages - 1);
@@ -219,9 +229,28 @@ export default function CustomArticlesSection({
                 </select>
               </div>
             </div>
+            <FiltersPanel
+              value={filters}
+              onChange={(next) => {
+                setFilters(next);
+                setPage(0);
+              }}
+              dateLabel={t('customOrders.dateToDeliver')}
+              sortOptions={[
+                { value: 'name:asc', label: t('filters.nameAsc') },
+                { value: 'name:desc', label: t('filters.nameDesc') },
+              ]}
+            />
             <p className="customOrderCount">
               {t('customOrders.count', { count: filteredOrders.length })}
             </p>
+            {filteredOrders.length === 0 && (
+              <EmptyState
+                art="sales"
+                title={t('filters.noResultsTitle')}
+                body={t('filters.noResultsBody')}
+              />
+            )}
             <div className="articlesGrid">
               {pageOrders.map((order) => {
                 const track = order.track;

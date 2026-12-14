@@ -2088,3 +2088,66 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------- */
+/* Filters disclosure and the products sub-tabs                           */
+/* ---------------------------------------------------------------------- */
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: var(--space-16);
+}
+
+/* The wrapper is the folding element; stretch it across the list. */
+.filters > div {
+  align-self: stretch;
+}
+
+.filtersPanel {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--space-16);
+  margin-top: var(--space-12);
+  padding: var(--space-16);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.filtersGroup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.filtersGroup > :not(legend):not(.fieldGroup) {
+  grid-column: 1 / -1;
+}
+
+.filtersGroup .input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .filtersPanel {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.subTabList {
+  margin-bottom: var(--space-16);
+}
+
+.viewMeta {
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-sm);
+  color: var(--color-neutral-text);
+}

@@ -76,6 +76,9 @@ const en: EsResources = {
   },
 
   products: {
+    viewsAria: 'Product views',
+    viewCatalog: 'Products',
+    viewSold: 'Products sold',
     sectionTitle: 'My products',
     count_one: '{{count}} product',
     count_other: '{{count}} products',
@@ -234,6 +237,31 @@ const en: EsResources = {
   figures: {
     paid: 'Total paid',
     owed: 'Amount owed',
+  },
+
+  filters: {
+    button: 'Filters',
+    active_one: '{{count}} active',
+    active_other: '{{count}} active',
+    saleDate: 'Sale date',
+    from: 'From',
+    to: 'To',
+    price: 'Price',
+    min: 'Minimum',
+    max: 'Maximum',
+    sort: 'Sort',
+    sortDefault: 'Default order',
+    clientAsc: 'Client (A-Z)',
+    clientDesc: 'Client (Z-A)',
+    productAsc: 'Product (A-Z)',
+    productDesc: 'Product (Z-A)',
+    nameAsc: 'Name (A-Z)',
+    nameDesc: 'Name (Z-A)',
+    clear: 'Clear filters',
+    dateError: 'The start date is after the end date.',
+    priceError: 'The minimum is higher than the maximum.',
+    noResultsTitle: 'No results',
+    noResultsBody: 'Nothing matches these filters. Adjust or clear them.',
   },
 
   pagination: {
