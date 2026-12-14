@@ -84,6 +84,10 @@ const en: EsResources = {
     emptyBody:
       'Publish your first slot so you can record your clients’ purchases and track their payments.',
     idBadge: 'ID: {{id}}',
+    statusNone: 'No purchases of this yet',
+    statusAwaiting_one: '{{count}} purchase awaiting payment',
+    statusAwaiting_other: '{{count}} purchases awaiting payment',
+    statusAllPaid: 'All purchases are paid',
     purchasesCount_one: '{{count}} purchase',
     purchasesCount_other: '{{count}} purchases',
 
@@ -174,6 +178,8 @@ const en: EsResources = {
   },
 
   payments: {
+    deleteFailed: 'Could not delete the payment. Try again.',
+    deleteTotalsFailed: 'The payment was deleted, but the balance did not update.',
     sectionTitle: 'Payments',
     amountLabel: 'Payment amount',
     amountHint: 'Deducted from the outstanding balance.',
@@ -181,6 +187,10 @@ const en: EsResources = {
     add: 'Add payment',
     empty: 'No payments yet.',
     removeAria: 'Delete payment',
+    saved: 'Payment recorded.',
+    saving: 'Saving…',
+    saveFailed: 'The payment could not be saved. Try again.',
+    totalsFailed: 'The payment was saved, but the balance could not be updated. Do not record it again.',
     deleteTitle: 'Delete this payment?',
     deleteMessage:
       'The payment of {{amount}} will be deleted and the balance recalculated. This cannot be undone.',
@@ -188,6 +198,10 @@ const en: EsResources = {
   },
 
   extraFees: {
+    deleteFailed: 'Could not delete the extra fee. Try again.',
+    deleteTotalsFailed: 'The fee was deleted, but the balance did not update.',
+    saveFailed: 'Could not save the extra fee. Try again.',
+    totalsFailed: 'The fee was saved, but the balance did not update. Do not register it again.',
     sectionTitle: 'Extra charges',
     reason: 'Reason',
     amountLabel: 'Charge amount',
@@ -208,13 +222,18 @@ const en: EsResources = {
     emptyBody:
       'Record a purchase under My products and it will show up here, with what each client has paid and what they still owe.',
     paidOfTotal: ' of {{total}}',
-    editAria: 'Edit {{name}}’s purchase',
+    editAria: 'Edit {{name}}’s purchase: {{paid}} of {{total}}, {{status}}',
   },
 
   summary: {
     allPaid: 'All paid',
     owed_one: '{{count}} pending · {{amount}} owed',
     owed_other: '{{count}} pending · {{amount}} owed',
+  },
+
+  figures: {
+    paid: 'Total paid',
+    owed: 'Amount owed',
   },
 
   pagination: {
@@ -238,6 +257,7 @@ const en: EsResources = {
     searchLabel: 'Search order',
     orderProgress: 'Order progress',
     paymentProgress: 'Payment progress',
+    madeSummary: '{{percent}}% of the order made',
     creationProgress: 'Order creation progress',
     createTitle: 'New order',
     editTitle: 'Edit order',
@@ -305,6 +325,7 @@ const en: EsResources = {
   },
 
   customer: {
+    purchasesLoading: 'Loading your purchases…',
     title: 'My purchases',
     subtitle: 'The progress of your purchases and custom orders.',
     purchasesSection: 'My purchases',
@@ -317,6 +338,8 @@ const en: EsResources = {
     noPurchasesBody: 'When you reserve a product, its progress and payments will show here.',
     noOrdersTitle: 'You have no custom orders yet',
     noOrdersBody: 'When you place a custom order, its progress and payments will show here.',
+    purchaseAria: 'Purchase of {{name}}: {{paid}} of {{total}}, {{status}}',
+    noPurchasesSuggestBody: 'Take a look at the suggested products below. When you reserve one, its progress and payments will show here.',
     purchaseDetailTitle: 'Purchase detail',
     orderDetailTitle: 'Order detail',
     ordersLoading: 'Loading orders…',

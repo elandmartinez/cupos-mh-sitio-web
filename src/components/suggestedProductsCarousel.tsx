@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { productsRepository } from '../repositories/productsRepository';
@@ -22,7 +23,14 @@ import Button from './button';
  * asesor" button that is deliberately inert for now (it will later open a
  * WhatsApp chat).
  */
-export default function SuggestedProductsCarousel() {
+interface SuggestedProductsCarouselProps {
+  /** Told whether there are suggestions actually on screen (not loading or failed). */
+  onAvailabilityChange?: (hasSuggestions: boolean) => void;
+}
+
+export default function SuggestedProductsCarousel({
+  onAvailabilityChange,
+}: SuggestedProductsCarouselProps) {
   const { t } = useTranslation();
   const { formatCurrency } = useFormatters();
   const { getSignedUrl } = useProductImages();
@@ -53,6 +61,11 @@ export default function SuggestedProductsCarousel() {
   useEffect(() => {
     void fetchProducts();
   }, [fetchProducts]);
+
+  const hasSuggestions = !loading && !error && products.length > 0;
+  useEffect(() => {
+    onAvailabilityChange?.(hasSuggestions);
+  }, [hasSuggestions, onAvailabilityChange]);
 
   // A move is offered only when there is something further to scroll into.
   const updateArrows = useCallback(() => {
@@ -131,9 +144,7 @@ export default function SuggestedProductsCarousel() {
             disabled={!canScrollLeft}
             aria-label={t('customer.suggestedPrevAria')}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
+            <ChevronLeft size={20} aria-hidden="true" />
           </button>
 
           <div className="suggestedTrack" ref={trackRef}>
@@ -165,9 +176,7 @@ export default function SuggestedProductsCarousel() {
             disabled={!canScrollRight}
             aria-label={t('customer.suggestedNextAria')}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
+            <ChevronRight size={20} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -186,7 +195,7 @@ export default function SuggestedProductsCarousel() {
               aria-label={t('common.close')}
               onClick={detailDialog.close}
             >
-              ×
+              <X size={20} aria-hidden="true" />
             </Button>
           </div>
 

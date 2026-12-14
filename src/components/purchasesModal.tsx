@@ -1,3 +1,4 @@
+import { Plus, X } from 'lucide-react';
 import { Suspense, lazy } from 'react';
 import { activateOnEnterOrSpace } from '../helpers/keyboard';
 import { useTranslation } from 'react-i18next';
@@ -81,14 +82,14 @@ export default function PurchasesModal({
             aria-label={t('common.close')}
             onClick={onClose}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </Button>
         </div>
         {showAddButton && (
           <Button
             variant="primary"
             className="purchasesNewBtn"
-            icon="+"
+            icon={<Plus size={16} aria-hidden="true" />}
             onClick={openAddModal}
             aria-haspopup="dialog"
           >
@@ -104,7 +105,7 @@ export default function PurchasesModal({
               title={t('purchases.emptyTitle')}
               body={t('purchases.emptyBody')}
               action={
-                <Button variant="primary" icon="+" onClick={openAddModal} aria-haspopup="dialog">
+                <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={openAddModal} aria-haspopup="dialog">
                   {t('purchases.add')}
                 </Button>
               }
@@ -165,7 +166,7 @@ export default function PurchasesModal({
                     </span>
                   </div>
 
-                  <PurchaseStatusProgress status={purchase.status} />
+                  <PurchaseStatusProgress status={purchase.status} variant="compact" />
                 </article>
               );
             })

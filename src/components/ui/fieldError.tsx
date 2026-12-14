@@ -1,3 +1,5 @@
+import { CircleAlert } from 'lucide-react';
+
 interface FieldErrorProps {
   /** id for the error element; the field wires `aria-describedby` to it. */
   id: string;
@@ -17,10 +19,7 @@ interface FieldErrorProps {
 export default function FieldError({ id, message }: FieldErrorProps) {
   return (
     <p className="fieldError" id={id} role="alert">
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-        <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 4.6v4.1M8 11.1v.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
+      <CircleAlert size={16} aria-hidden="true" />
       <span>{message}</span>
     </p>
   );

@@ -1,3 +1,4 @@
+import { RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { activateOnEnterOrSpace } from '../helpers/keyboard';
 import { useTranslation } from 'react-i18next';
@@ -12,13 +13,13 @@ import { useProductImages } from '../hooks/useProductImages';
 import CollapsibleSection from './collapsibleSection';
 import CustomArticleImage from './customArticleImage';
 import ProductImage from './productImage';
-import PurchaseStatusProgress from './purchaseStatusProgress';
+import PurchaseStatusProgress, { statusText } from './purchaseStatusProgress';
 import EmptyState from './emptyState';
 import Modal from './modal';
 import Button from './button';
 import SuggestedProductsCarousel from './suggestedProductsCarousel';
 import { LanguageSwitch, SkeletonList } from './ui';
-import monsterHighLogo from '../../public/monster-high-logo.png';
+import monsterHighLogo from '../../public/monster-high-logo-192.webp';
 import type { ClientPurchaseWithProduct } from '../hooks/useClientPurchases';
 import type { CustomArticleOrderWithTrack } from '../hooks/useCustomArticlesOrders';
 
@@ -66,6 +67,7 @@ export default function CustomerDashboard() {
   const orderDetailDialog = usePresent<CustomArticleOrderWithTrack>();
 
   const [imageVersion, setImageVersion] = useState(0);
+  const [hasSuggestions, setHasSuggestions] = useState(false);
   const { getSignedUrl } = useCustomArticleImages();
   // Product-image signed URLs (distinct from the custom-article hook above).
   const { getSignedUrl: getProductImageSignedUrl } = useProductImages();
@@ -112,8 +114,8 @@ export default function CustomerDashboard() {
           src={monsterHighLogo.src}
           alt="Monster High"
           className="topBarLogo"
-          width="300"
-          height="203"
+          width="192"
+          height="192"
         />
         <span className="userEmail" title={user?.email ?? undefined}>
           {user?.email}
@@ -138,7 +140,7 @@ export default function CustomerDashboard() {
               aria-label={t('nav.refreshAria')}
               title={t('nav.refresh')}
             >
-              <span aria-hidden="true">⟳</span>
+              <RefreshCw size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -155,9 +157,13 @@ export default function CustomerDashboard() {
         <div className="dashboardSections">
           <CollapsibleSection title={t('customer.purchasesSection')} meta={purchasesMeta}>
             {purchasesLoading && allPurchases.length === 0 ? (
-              <SkeletonList label={t('sales.loading')} />
+              <SkeletonList label={t('customer.purchasesLoading')} />
             ) : allPurchases.length === 0 ? (
-              <EmptyState art="sales" title={t('customer.noPurchasesTitle')} body={t('customer.noPurchasesBody')} />
+              <EmptyState
+                art="sales"
+                title={t('customer.noPurchasesTitle')}
+                body={t(hasSuggestions ? 'customer.noPurchasesSuggestBody' : 'customer.noPurchasesBody')}
+              />
             ) : (
               <ul className="salesList">
                 {allPurchases.map((purchase) => {
@@ -168,6 +174,7 @@ export default function CustomerDashboard() {
                       ? t('common.productNumber', { id: purchase.product_id })
                       : t('common.productFallback'));
                   const { totalOwed, progressPct } = purchaseTotals(purchase);
+                  const shipping = statusText(purchase.status, t);
                   return (
                     <li key={purchase.id} className="salesListItem">
                       <div
@@ -177,6 +184,17 @@ export default function CustomerDashboard() {
                         onClick={() => openPurchase(purchase)}
                         onKeyDown={activateOnEnterOrSpace}
                         aria-haspopup="dialog"
+                        aria-label={[
+                          t('customer.purchaseAria', {
+                            name: productName,
+                            paid: formatCurrency(purchase.amount_paid_so_far),
+                            total: formatCurrency(totalOwed),
+                            status: isFullyPaid ? t('purchases.paid') : t('purchases.pending'),
+                          }),
+                          shipping && t('purchases.packageStatus', { status: shipping }),
+                        ]
+                          .filter(Boolean)
+                          .join('. ')}
                       >
                         {purchase.product && (
                           <div className="saleMedia">
@@ -209,14 +227,14 @@ export default function CustomerDashboard() {
                           <div className="saleProgress" aria-hidden="true">
                             <div className="articleProgress">
                               <p className="progressTitle">
-                                {t('customOrders.paymentProgress')} · {formatCurrency(purchase.amount_paid_so_far)} / {formatCurrency(totalOwed)}
+                                {t('customOrders.paymentProgress')}
                               </p>
                               <span className="purchaseProgressBar">
                                 <span className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
                               </span>
                             </div>
                           </div>
-                          <PurchaseStatusProgress status={purchase.status} />
+                          <PurchaseStatusProgress status={purchase.status} variant="compact" />
                         </div>
                       </div>
                     </li>
@@ -226,7 +244,7 @@ export default function CustomerDashboard() {
             )}
           </CollapsibleSection>
 
-          <SuggestedProductsCarousel />
+          <SuggestedProductsCarousel onAvailabilityChange={setHasSuggestions} />
 
           <CollapsibleSection title={t('customer.ordersSection')} meta={ordersMeta}>
             {ordersLoading && orders.length === 0 ? (
@@ -281,7 +299,11 @@ export default function CustomerDashboard() {
                           <p className="articleDescription">{order.description}</p>
                         )}
                         <div className="articleProgress">
-                          <p className="progressTitle">{t('customOrders.orderProgress')}</p>
+                          <p className="progressTitle">
+                            {order.creation_progress != null
+                              ? t('customOrders.madeSummary', { percent: creationPct })
+                              : t('customOrders.orderProgress')}
+                          </p>
                           <span className="purchaseProgressBar" aria-hidden="true">
                             <span className="purchaseProgressFill" style={{ width: `${creationPct}%` }} />
                           </span>
@@ -333,7 +355,7 @@ export default function CustomerDashboard() {
               <div className="formCardHeader">
                 <h2 id="customerPurchaseDetailTitle">{t('customer.purchaseDetailTitle')}</h2>
                 <Button variant="icon" className="btnClose" aria-label={t('common.close')} onClick={purchaseDetailDialog.close}>
-                  ×
+                  <X size={20} aria-hidden="true" />
                 </Button>
               </div>
 
@@ -362,7 +384,18 @@ export default function CustomerDashboard() {
                   </p>
                 )}
 
-                <PurchaseStatusProgress status={purchaseDetail.status} />
+                <PurchaseStatusProgress status={purchaseDetail.status} variant="vertical" />
+
+                <dl className="keyFigures">
+                  <div className="keyFigure">
+                    <dt>{t('figures.paid')}</dt>
+                    <dd>{formatCurrency(paid)}</dd>
+                  </div>
+                  <div className="keyFigure">
+                    <dt>{t('figures.owed')}</dt>
+                    <dd>{formatCurrency(pending)}</dd>
+                  </div>
+                </dl>
 
                 <dl className="purchaseDetailTotals">
                   <div className="purchaseDetailTotalRow">
@@ -377,14 +410,6 @@ export default function CustomerDashboard() {
                     <dt>{t('customer.total')}</dt>
                     <dd>{formatCurrency(totalOwed)}</dd>
                   </div>
-                  <div className="purchaseDetailTotalRow">
-                    <dt>{t('purchases.paid')}</dt>
-                    <dd>{formatCurrency(paid)}</dd>
-                  </div>
-                  <div className="purchaseDetailTotalRow">
-                    <dt>{t('purchases.pending')}</dt>
-                    <dd>{formatCurrency(pending)}</dd>
-                  </div>
                 </dl>
               </div>
 
@@ -392,9 +417,6 @@ export default function CustomerDashboard() {
                 <div className="purchaseProgress">
                   <div className="purchaseProgressBar">
                     <div className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
-                  </div>
-                  <div className="purchaseProgressLabel">
-                    {formatCurrency(paid)} / {formatCurrency(totalOwed)}
                   </div>
                 </div>
 
@@ -441,7 +463,7 @@ export default function CustomerDashboard() {
           <div className="formCardHeader">
             <h2 id="customerOrderDetailTitle">{t('customer.orderDetailTitle')}</h2>
             <Button variant="icon" className="btnClose" aria-label={t('common.close')} onClick={orderDetailDialog.close}>
-              ×
+              <X size={20} aria-hidden="true" />
             </Button>
           </div>
 

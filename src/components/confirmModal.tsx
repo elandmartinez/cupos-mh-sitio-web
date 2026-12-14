@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from './modal';
 
@@ -54,7 +55,7 @@ export default function ConfirmModal({
           className="btnIcon btnClose"
           aria-label={t('common.close')}
         >
-          ×
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
 

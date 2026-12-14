@@ -95,6 +95,10 @@ const es = {
     emptyBody:
       'Publica tu primer cupo para poder registrar las compras de tus clientes y el avance de sus pagos.',
     idBadge: 'ID: {{id}}',
+    statusNone: 'Aún no tiene compras',
+    statusAwaiting_one: '{{count}} compra espera pago',
+    statusAwaiting_other: '{{count}} compras esperan pago',
+    statusAllPaid: 'Todas las compras están pagadas',
     purchasesCount_one: '{{count}} compra',
     purchasesCount_other: '{{count}} compras',
 
@@ -185,6 +189,8 @@ const es = {
   },
 
   payments: {
+    deleteFailed: 'No se pudo eliminar el pago. Inténtalo de nuevo.',
+    deleteTotalsFailed: 'El pago se eliminó, pero el saldo no se actualizó.',
     sectionTitle: 'Pagos',
     amountLabel: 'Monto del pago',
     amountHint: 'Se descuenta del saldo pendiente.',
@@ -192,6 +198,10 @@ const es = {
     add: 'Agregar pago',
     empty: 'Todavía no hay pagos.',
     removeAria: 'Eliminar pago',
+    saved: 'Pago registrado.',
+    saving: 'Guardando…',
+    saveFailed: 'No se pudo guardar el pago. Inténtalo de nuevo.',
+    totalsFailed: 'El pago se guardó, pero no se pudo actualizar el saldo. No lo registres otra vez.',
     deleteTitle: '¿Eliminar este pago?',
     deleteMessage:
       'Se eliminará el pago de {{amount}} y se recalculará el saldo. No se puede deshacer.',
@@ -199,6 +209,10 @@ const es = {
   },
 
   extraFees: {
+    deleteFailed: 'No se pudo eliminar el cargo extra. Inténtalo de nuevo.',
+    deleteTotalsFailed: 'El cargo se eliminó, pero el saldo no se actualizó.',
+    saveFailed: 'No se pudo guardar el cargo extra. Inténtalo de nuevo.',
+    totalsFailed: 'El cargo se guardó, pero el saldo no se actualizó. No lo registres otra vez.',
     sectionTitle: 'Cargos extra',
     reason: 'Motivo',
     amountLabel: 'Monto del cargo',
@@ -219,13 +233,18 @@ const es = {
     emptyBody:
       'Registra una compra en Mis productos y aparecerá aquí, con lo pagado y lo pendiente de cada cliente.',
     paidOfTotal: ' de {{total}}',
-    editAria: 'Editar la compra de {{name}}',
+    editAria: 'Editar la compra de {{name}}: {{paid}} de {{total}}, {{status}}',
   },
 
   summary: {
     allPaid: 'Todo pagado',
     owed_one: '{{count}} pendiente · {{amount}} por cobrar',
     owed_other: '{{count}} pendientes · {{amount}} por cobrar',
+  },
+
+  figures: {
+    paid: 'Total pagado',
+    owed: 'Saldo pendiente',
   },
 
   pagination: {
@@ -249,6 +268,7 @@ const es = {
     searchLabel: 'Buscar pedido',
     orderProgress: 'Progreso de la orden',
     paymentProgress: 'Progreso de pagos',
+    madeSummary: '{{percent}}% del pedido hecho',
     creationProgress: 'Progreso de creación de la orden',
     createTitle: 'Nuevo pedido',
     editTitle: 'Editar pedido',
@@ -316,6 +336,7 @@ const es = {
   },
 
   customer: {
+    purchasesLoading: 'Cargando tus compras…',
     title: 'Mis compras',
     subtitle: 'El avance de tus compras y de tus pedidos personalizados.',
     purchasesSection: 'Mis compras',
@@ -328,6 +349,8 @@ const es = {
     noPurchasesBody: 'Cuando reserves un producto, verás aquí su avance y sus pagos.',
     noOrdersTitle: 'Todavía no tienes pedidos personalizados',
     noOrdersBody: 'Cuando hagas un pedido personalizado, verás aquí su avance y sus pagos.',
+    purchaseAria: 'Compra de {{name}}: {{paid}} de {{total}}, {{status}}',
+    noPurchasesSuggestBody: 'Mira los productos sugeridos más abajo. Cuando reserves uno, verás aquí su avance y sus pagos.',
     purchaseDetailTitle: 'Detalle de la compra',
     orderDetailTitle: 'Detalle del pedido',
     ordersLoading: 'Cargando pedidos…',

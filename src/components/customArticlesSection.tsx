@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { activateOnEnterOrSpace } from '../helpers/keyboard';
 import { useTranslation } from 'react-i18next';
@@ -170,7 +171,7 @@ export default function CustomArticlesSection({
             title={t('customOrders.emptyTitle')}
             body={t('customOrders.emptyBody')}
             action={
-              <Button variant="primary" icon="+" onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
                 {t('customOrders.new')}
               </Button>
             }
@@ -178,7 +179,7 @@ export default function CustomArticlesSection({
         ) : (
           <>
             <div className="pageHeaderActions" style={{ marginBottom: 'var(--space-12)' }}>
-              <Button variant="primary" icon="+" onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
                 {t('customOrders.new')}
               </Button>
             </div>
@@ -269,7 +270,11 @@ export default function CustomArticlesSection({
                         <p className="articleDescription">{order.description}</p>
                       )}
                       <div className="articleProgress">
-                        <p className="progressTitle">{t('customOrders.orderProgress')}</p>
+                        <p className="progressTitle">
+                          {order.creation_progress != null
+                            ? t('customOrders.madeSummary', { percent: creationPct })
+                            : t('customOrders.orderProgress')}
+                        </p>
                         <span className="purchaseProgressBar" aria-hidden="true">
                           <span
                             className="purchaseProgressFill"

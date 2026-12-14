@@ -107,8 +107,8 @@ describes how it works. Read both before changing UI.
   motion and the shared form primitives. Change tokens there, not in a
   component stylesheet.
 - `src/styles/dashboard.css` and `src/styles/loginModal.css` own **layout only**.
-- One accent family, one typeface, one gray family. New colors/fonts/breakpoints
-  need a good reason and a `DESIGN.md` update.
+- Violet for actions, pink for highlights only, one typeface, one gray family. New
+  colors/fonts/breakpoints need a good reason and a `DESIGN.md` update.
 
 Reusable skills in `.agents/skills/`:
 

@@ -1,6 +1,11 @@
 # Cupos Sitio Web — Project Documentation
 
-> **Status:** work in progress · **Last documented:** 2026-12-08 · **Covers commit:** `f36b6a1` + the repository-layer, dashboard-sections, UXonFly design-system, reusable-primitives (`Button`, `CollapsibleCard`, `AddPurchaseModal`), motion (presence + fold hooks), product-card / product-detail-dialog passes, the `PROMPT-02` hardening pass (env guard, untracked artifacts, `404.astro`, `check`/`test` scripts), the **design-system primitives pass** (a `src/components/ui/` barrel, `Skeleton*` loading placeholders, lazily-loaded dialogs) and the **ES/EN i18n pass** (i18next singleton, locale files, `LanguageSwitch`, locale-aware formatters) — the last two are **in the working tree on top of `aab7385`, not yet committed**; plus the **AI-tooling cleanup** (removed `.claude/`/`.cline/`, relocated `.cursor/agents/` → `.agents/agents/`, deleted `uxonfly.md`); plus the **payment-totals pass** (no DB trigger — totals computed in `src/helpers/purchaseTotals.ts` and written via `clientsPurchasesRepository.updateTotals`), the **sales-row edit** navigation and the **first-name / social-media** fields; and the **roles pass** (DB + frontend: `profiles`, `clients_purchases.profile_id`, the polymorphic `purchases_payments` link, `custom_articles_orders` / `articles_orders_payment_track` with their CRUD, the `role`-branching `dashboardApp`, and the read-only `CustomerDashboard`); and the **admin tab-nav pass** (a `role="tablist"` two-tab strip — "Mis productos" / "Mis pedidos" — splitting products + their purchases from custom article orders); and the **custom-article image pass** (a `handmade-article-images` bucket, `customArticleImagesRepository` / `useCustomArticleImages` / `CustomArticleImage`, and an image field in the create/edit modal); and the **custom-order payment simplification** (binary paid flag + agreed price defaulting to 1000 — no small payments or extra charges for custom orders, with `status` / `extra_charges_total` / `client_gave_starter_payment` soft-retired); plus the **customer suggested-products carousel** (a read-only strip of the catalogue's products — image + name cards with side arrows and a green "Adquirir con un asesor" CTA, customers only)
+> **Status:** work in progress · **Last documented:** 2026-12-13 · **Covers commit:** `f36b6a1` + the repository-layer, dashboard-sections, UXonFly design-system, reusable-primitives (`Button`, `CollapsibleCard`, `AddPurchaseModal`), motion (presence + fold hooks), product-card / product-detail-dialog passes, the `PROMPT-02` hardening pass (env guard, untracked artifacts, `404.astro`, `check`/`test` scripts), the **design-system primitives pass** (a `src/components/ui/` barrel, `Skeleton*` loading placeholders, lazily-loaded dialogs) and the **ES/EN i18n pass** (i18next singleton, locale files, `LanguageSwitch`, locale-aware formatters) — the last two are **in the working tree on top of `aab7385`, not yet committed**; plus the **AI-tooling cleanup** (removed `.claude/`/`.cline/`, relocated `.cursor/agents/` → `.agents/agents/`, deleted `uxonfly.md`); plus the **payment-totals pass** (no DB trigger — totals computed in `src/helpers/purchaseTotals.ts` and written via `clientsPurchasesRepository.updateTotals`), the **sales-row edit** navigation and the **first-name / social-media** fields; and the **roles pass** (DB + frontend: `profiles`, `clients_purchases.profile_id`, the polymorphic `purchases_payments` link, `custom_articles_orders` / `articles_orders_payment_track` with their CRUD, the `role`-branching `dashboardApp`, and the read-only `CustomerDashboard`); and the **admin tab-nav pass** (a `role="tablist"` two-tab strip — "Mis productos" / "Mis pedidos" — splitting products + their purchases from custom article orders); and the **custom-article image pass** (a `handmade-article-images` bucket, `customArticleImagesRepository` / `useCustomArticleImages` / `CustomArticleImage`, and an image field in the create/edit modal); and the **custom-order payment simplification** (binary paid flag + agreed price defaulting to 1000 — no small payments or extra charges for custom orders, with `status` / `extra_charges_total` / `client_gave_starter_payment` soft-retired); plus the **customer suggested-products carousel** (a read-only strip of the catalogue's products — image + name cards with side arrows and a green "Adquirir con un asesor" CTA, customers only)
+>
+> **2026-12-13 — Monster High design refresh** (on `feat/design-refresh-monster-high`):
+> lucide icons replace the PNG/glyph icons, violet elevation tokens, shipping tracker
+> as an ordered list, key figures, payment confirmation and new card copy. Details in
+> `CHANGELOG.md`; the visual contract is `DESIGN.md`.
 >
 > This document describes the project as it exists today: what it does, how it is
 > wired together, and what is still rough. Keep it updated as the app grows.
@@ -39,6 +44,7 @@ bundle (§8).
 | i18n | **i18next + react-i18next** | ES/EN, resources bundled (no fetch), choice in `localStorage['cupos.lang']`, static default `es`. See §8. |
 | Deploy target | **Vercel** | via `@astrojs/vercel` adapter (`.vercel/` present). |
 | Styling | **Plain CSS** | Hand-written CSS files + CSS custom properties (no Tailwind). The design system is documented in `DESIGN.md`. |
+| Icons | **lucide-react** | The only icon set; bundled into the islands (no network). `emptyState.tsx` keeps its own illustrations. |
 | Typography | **Outfit** (Google Fonts) | One family for the whole app, loaded in `Layout.astro` with `display=swap` plus a system fallback stack (degrades gracefully offline). |
 | Runtime | **Node ≥ 22.12.0** | enforced by `engines` in `package.json`. |
 
@@ -124,8 +130,9 @@ cupos-sitio-web/
 ├── prompts/                # prompt chain: PROMPT-NN-NAME.md (01 = baseline, 02 = known issues)
 ├── kill-criteria.md        # blank business-facing scaffold, to be filled in
 ├── public/                 # served as-is at the site root
-│   ├── monster-high-logo.png        # used by loginModal.tsx
-│   ├── monster-high-logo-color.png  # used by dashboard.tsx
+│   ├── monster-high-logo.png        # original artwork (1254x1254), not loaded by the app
+│   ├── monster-high-logo-192.webp   # used by loginModal.tsx and both dashboards
+│   ├── monster-high-background.jpg  # tiled behind the sign-in screen
 │   ├── favicon.ico / favicon.svg
 └── src/
     ├── pages/              # routes (Astro)
@@ -635,9 +642,9 @@ Manages a purchase's **payments** and **extra fees** (two tables), cached keyed 
 | `fetchPaymentsForPurchase(purchaseId)` | `.eq('client_purchase_id', id)`, newest first. |
 | `fetchExtraFeesForPurchase(purchaseId)` | Same, against `purchases_extra_fees`. |
 | `addPayment(input, agreedFees)` | Inserts, caches, recomputes totals, writes them back, returns `updatedPurchase`. |
-| `deletePayment(payment, agreedFees)` | Deletes, caches, recomputes totals, returns `updatedPurchase`. |
+| `deletePayment(payment, agreedFees)` | Deletes, caches, recomputes totals, returns `deleted` and `updatedPurchase`. |
 | `addExtraFee(input, agreedFees)` | Inserts an extra fee, caches, recomputes totals, returns `updatedPurchase`. |
-| `deleteExtraFee(fee, agreedFees)` | Deletes an extra fee, caches, recomputes totals, returns `updatedPurchase`. |
+| `deleteExtraFee(fee, agreedFees)` | Deletes an extra fee, caches, recomputes totals, returns `deleted` and `updatedPurchase`. |
 
 Each mutation recomputes the parent purchase's totals from its payments *and*
 extra fees (`computePurchaseTotals`) and writes them back via
@@ -748,7 +755,7 @@ never renders a screen for the wrong role. `signOut()` calls
 | `CustomArticleOrderModal` | `customArticleOrderModal.tsx` | The one modal for a custom order: the order + money form (name, description, **image**, value, dates, owner account, agreed price, extra charges, starter-payment flag) and, when editing, the payment management against the order's `articles_orders_payment_track`. The image field mirrors the product form — a file input with a live preview, the current image shown in edit mode (via `CustomArticleImage`), replace-on-save (`upsert` to the `handmade-article-images` bucket) and delete. |
 | `AuthGuard` | `authGuard.tsx` | Reads `{ user, loading }` from `useAuth()`. Shows an `aria-live="polite"` spinner + "Verificando sesión…" while loading, redirects to `/` when there is no user, otherwise renders children. |
 | `Dashboard` | `dashboard.tsx` | The main screen. Top bar (logo, `user.email`, "Cerrar sesión"), a two-tab strip — **"Mis productos"** / **"Mis pedidos"** (`role="tablist"` with `aria-selected` and arrow-key/Home/End navigation; the inactive panel rests `hidden`) — and, under "Mis productos", two collapsible sections: **"Mis productos"** (a grid of product cards, refresh + "Nuevo producto", a modal product form for name / description / value / release date / image with live preview rendered through `Modal`, and `ConfirmModal` for deletions) and **"Mis ventas"** (`SalesSection`); the "Mis pedidos" tab renders `CustomArticlesSection`, and the refresh + "Nuevo producto" header actions only appear on the products tab. **Each product card is a single `<button>`** — image, name, ID badge, value and purchase count, no controls — and opens `ProductDetailModal`, which is where "Compras", "Editar" and "Eliminar" live; the dialog resolves its product out of the live list so an edit saved from the form shows up behind it, and deleting a product closes it. It also orchestrates `PurchasesModal`. Refreshing re-reads the products *and* every purchase, because a deleted product's purchases cascade away in the database rather than through the hook. Renames the stored image when a product's name changes and bumps `imageVersion` after any image change to defeat browser caching. Section headers carry a one-line summary (`N producto(s)`, `N pendientes · $X por cobrar`, `Todo pagado`). Loading/empty/error states are explicit; the empty state offers the primary action. Every dialog it holds (the product form, the delete confirmation, the detail view) goes through `usePresent`, so they animate out instead of unmounting mid-exit. |
-| `CollapsibleSection` | `collapsibleSection.tsx` | The reusable disclosure both dashboard sections are built on. A heading-styled `<button>` (`aria-expanded` + `aria-controls`, stable `useId` ids) toggles the panel; the panel **stays mounted** and *rests* `hidden` (so `aria-controls` always resolves and in-flight state is never thrown away), and `useCollapsiblePanel` lifts the attribute only long enough to fold the height to `0`. Optional `meta` string is right-aligned next to the title, with a `▲`/`▼` chevron as the visual affordance. Deliberately **not** a card — the header is a hairline-ruled row on the page background, so the content it wraps stays the only surface on screen. `defaultOpen` is `true`. |
+| `CollapsibleSection` | `collapsibleSection.tsx` | The reusable disclosure both dashboard sections are built on. A heading-styled `<button>` (`aria-expanded` + `aria-controls`, stable `useId` ids) toggles the panel; the panel **stays mounted** and *rests* `hidden` (so `aria-controls` always resolves and in-flight state is never thrown away), and `useCollapsiblePanel` lifts the attribute only long enough to fold the height to `0`. Optional `meta` string is right-aligned next to the title, with a lucide chevron as the visual affordance. Deliberately **not** a card — the header is a hairline-ruled row on the page background, so the content it wraps stays the only surface on screen. `defaultOpen` is `true`. |
 | `CollapsibleCard` | `collapsibleCard.tsx` | The **card** counterpart to `CollapsibleSection`, and the general foldable surface: a `.card` whose header row toggles a kept-mounted body through `useCollapsiblePanel` (`aria-expanded` + `aria-controls`, stable `useId`). Works uncontrolled (`defaultOpen`) or controlled (`open` + `onToggle`). **No longer used** — the purchases list became clickable summary cards — but kept as a documented primitive. |
 | `Button` | `button.tsx` | The general-purpose button: a native `<button>` (never an anchor) carrying the design-system classes. `variant` → `primary` / `secondary` / `ghost` / `ghost-danger` / `danger` / `icon`; `size` → `sm` / `md` / `lg`; plus `icon` (decorative, `aria-hidden`) and `loading` (swaps in `.spinner`, disables, sets `aria-busy`). Every other `<button>` prop passes straight through. |
 | `SalesSection` | `salesSection.tsx` | "Mis ventas": every purchase across every product, as hairline-separated rows rather than cards. Each row is a single `<button>` — client name over `producto · teléfono · fecha`, with `pagado de total` (paid vs `agreed_fees + extra_charges_total`) and a `Pagado` / `Pendiente` badge — that opens the edit modal for that purchase via `onOpenPurchase`, so a customer is reachable without searching for their product first. Pending rows sort first, stably. Shows a spinner only when it has no rows yet, so a refresh never blanks the list. |
@@ -764,6 +771,18 @@ never renders a screen for the wrong role. `signOut()` calls
 `Button`, `Modal`, `ConfirmModal`, `EmptyState` — they render whatever string the
 caller passes, so they never import i18next. The translating happens in the screen
 component, which is also where the `t(...)` keys stay visible in one place.
+
+**Behaviour notes (design refresh).**
+
+- `PurchaseStatusProgress` renders an `<ol>` with `variant` `compact` (list cards)
+  or `vertical` (detail dialogs); it exports `statusText()` for row `aria-label`s.
+- `ClientPurchaseModal` confirms a payment only when the row was saved. It keeps
+  the form on failure and shows a separate alert when the row saved but the
+  totals write failed. Extra-fee submits do not yet do this (see §14).
+- Product cards show the purchase count and a status line (none / awaiting payment /
+  all paid) only once that product's purchases have loaded.
+- `SuggestedProductsCarousel` reports `onAvailabilityChange`, so the customer's
+  empty purchases state points to it only when suggestions are on screen.
 
 ### 10.4 Helpers
 
@@ -813,7 +832,7 @@ no server. A build at the last documented commit produced `.vercel/output/` usin
 
 | Path | Contents |
 | :-- | :-- |
-| `.vercel/output/static/` | `index.html`, `dashboard/index.html`, `404.html`, `favicon.*`, both logos, and hashed `_astro/*` CSS/JS bundles. |
+| `.vercel/output/static/` | `index.html`, `dashboard/index.html`, `404.html`, `favicon.*`, the logos and sign-in background, and hashed `_astro/*` CSS/JS bundles. |
 | `.vercel/output/config.json` | `handle: filesystem` → immutable `cache-control` for `/_astro/*` → a `404` fallback. No route targets a function. |
 | `.vercel/output/functions/` | **Does not exist.** This is the proof that no Serverless/Edge function is created. |
 | `.vercel/output/server/` | Empty directory emitted by the adapter; nothing is shipped from it. |
@@ -1085,6 +1104,10 @@ Ordered roughly by how much they matter:
     catch *missing/extra* keys, but nothing detects a hardcoded Spanish sentence
     left in a component. A lint rule (or a grep-based CI check) would; there is no
     ESLint yet (§14.13).
+
+**Design refresh follow-ups.** When a payment or fee is saved or deleted but
+`updateTotals` fails, the purchase totals stay stale until the next payment or
+fee mutation recomputes them.
 
 ## 15. Git history
 

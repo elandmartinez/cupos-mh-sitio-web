@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authRepository } from '../repositories/authRepository';
 import { LanguageSwitch, EyeIcon, EyeOffIcon, FieldError } from './ui';
-import monsterHighLogo from '../../public/monster-high-logo.png';
+import monsterHighLogo from '../../public/monster-high-logo-192.webp';
 
 /** Client-side email shape check — the server (Supabase) is the real gate. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,7 +99,7 @@ export default function LoginModal() {
       </div>
 
       <header className="authHero">
-        <img src={monsterHighLogo.src} alt="" className="authLogo" width="860" height="213" />
+        <img src={monsterHighLogo.src} alt="" className="authLogo" width="192" height="192" />
         <h1 className="authWordmark">{t('auth.wordmark')}</h1>
         <p className="authTagline">{t('auth.tagline')}</p>
       </header>

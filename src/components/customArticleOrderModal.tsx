@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePresent } from '../hooks/usePresent';
@@ -279,7 +280,7 @@ export default function CustomArticleOrderModal({
             {isEditing ? t('customOrders.editTitle') : t('customOrders.createTitle')}
           </h2>
           <Button variant="icon" className="btnClose" aria-label={t('common.close')} onClick={onClose}>
-            ×
+            <X size={20} aria-hidden="true" />
           </Button>
         </div>
 

@@ -29,7 +29,7 @@ const SIZE_CLASS: Record<ButtonSize, string> = {
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Decorative leading glyph (an icon or emoji), kept out of the a11y tree. */
+  /** Decorative leading glyph (a lucide icon), kept out of the a11y tree. */
   icon?: ReactNode;
   /** Swaps in the spinner and disables the button while its action runs. */
   loading?: boolean;
@@ -69,7 +69,11 @@ export default function Button({
       {loading ? (
         <span className="spinner" aria-hidden="true" />
       ) : (
-        icon != null && <span aria-hidden="true">{icon}</span>
+        icon != null && (
+          <span className="btnGlyph" aria-hidden="true">
+            {icon}
+          </span>
+        )
       )}
       {children}
     </button>
