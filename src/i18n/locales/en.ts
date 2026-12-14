@@ -178,6 +178,8 @@ const en: EsResources = {
   },
 
   payments: {
+    deleteFailed: 'Could not delete the payment. Try again.',
+    deleteTotalsFailed: 'The payment was deleted, but the balance did not update.',
     sectionTitle: 'Payments',
     amountLabel: 'Payment amount',
     amountHint: 'Deducted from the outstanding balance.',
@@ -196,6 +198,8 @@ const en: EsResources = {
   },
 
   extraFees: {
+    deleteFailed: 'Could not delete the extra fee. Try again.',
+    deleteTotalsFailed: 'The fee was deleted, but the balance did not update.',
     saveFailed: 'Could not save the extra fee. Try again.',
     totalsFailed: 'The fee was saved, but the balance did not update. Do not register it again.',
     sectionTitle: 'Extra charges',

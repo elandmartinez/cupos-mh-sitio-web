@@ -189,6 +189,8 @@ const es = {
   },
 
   payments: {
+    deleteFailed: 'No se pudo eliminar el pago. Inténtalo de nuevo.',
+    deleteTotalsFailed: 'El pago se eliminó, pero el saldo no se actualizó.',
     sectionTitle: 'Pagos',
     amountLabel: 'Monto del pago',
     amountHint: 'Se descuenta del saldo pendiente.',
@@ -207,6 +209,8 @@ const es = {
   },
 
   extraFees: {
+    deleteFailed: 'No se pudo eliminar el cargo extra. Inténtalo de nuevo.',
+    deleteTotalsFailed: 'El cargo se eliminó, pero el saldo no se actualizó.',
     saveFailed: 'No se pudo guardar el cargo extra. Inténtalo de nuevo.',
     totalsFailed: 'El cargo se guardó, pero el saldo no se actualizó. No lo registres otra vez.',
     sectionTitle: 'Cargos extra',

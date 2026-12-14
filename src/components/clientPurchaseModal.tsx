@@ -114,13 +114,19 @@ export default function ClientPurchaseModal({
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   // `partial`: the payment row was saved but the purchase totals were not.
-  const [paymentResult, setPaymentResult] = useState<'saved' | 'partial' | 'failed' | null>(null);
+  const [paymentResult, setPaymentResult] = useState<
+    'saved' | 'partial' | 'failed' | 'deleteFailed' | 'deletePartial' | null
+  >(null);
   const [paymentSaving, setPaymentSaving] = useState(false);
   const [extraFeeFormOpen, setExtraFeeFormOpen] = useState(false);
   const [extraFeeAmount, setExtraFeeAmount] = useState(0);
   const [extraFeeSaving, setExtraFeeSaving] = useState(false);
   // Same meaning as `paymentResult`, minus the success confirmation.
-  const [extraFeeResult, setExtraFeeResult] = useState<'partial' | 'failed' | null>(null);
+  const [extraFeeResult, setExtraFeeResult] = useState<
+    'partial' | 'failed' | 'deleteFailed' | 'deletePartial' | null
+  >(null);
+  const [deletingPaymentId, setDeletingPaymentId] = useState<PurchasePayment['id'] | null>(null);
+  const [deletingFeeId, setDeletingFeeId] = useState<PurchaseExtraFee['id'] | null>(null);
 
   const deletePurchaseDialog = usePresent<ClientPurchase>();
   const deletePaymentDialog = usePresent<PurchasePayment>();
@@ -171,6 +177,10 @@ export default function ClientPurchaseModal({
     if (form.profile_id) autofillFromProfile(form.profile_id);
   };
 
+  // One money write at a time: each recomputes the totals from the cached lists.
+  const moneyBusy =
+    paymentSaving || extraFeeSaving || deletingPaymentId !== null || deletingFeeId !== null;
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -211,7 +221,7 @@ export default function ClientPurchaseModal({
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPurchase || paymentSaving) return;
+    if (!currentPurchase || moneyBusy) return;
     setPaymentResult(null);
     const remaining = totalOwed - (currentPurchase.amount_paid_so_far ?? 0);
     if (paymentAmount > remaining) {
@@ -242,7 +252,7 @@ export default function ClientPurchaseModal({
 
   const handleExtraFeeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPurchase || extraFeeSaving) return;
+    if (!currentPurchase || moneyBusy) return;
     setExtraFeeResult(null);
     setExtraFeeSaving(true);
     const { data, updatedPurchase, error: saveError } = await addExtraFee(
@@ -266,9 +276,20 @@ export default function ClientPurchaseModal({
   };
 
   const handleDeletePayment = async (payment: PurchasePayment) => {
-    if (!currentPurchase) return;
+    if (!currentPurchase || moneyBusy) return;
     setPaymentResult(null);
-    const { updatedPurchase } = await deletePayment(payment, currentPurchase.agreed_fees);
+    setDeletingPaymentId(payment.id);
+    const { deleted, updatedPurchase, error: deleteError } = await deletePayment(
+      payment,
+      currentPurchase.agreed_fees
+    );
+    setDeletingPaymentId(null);
+    // Nothing was removed: the row is still listed.
+    if (!deleted) {
+      setPaymentResult('deleteFailed');
+      return;
+    }
+    if (deleteError) setPaymentResult('deletePartial');
     if (updatedPurchase) {
       setCurrentPurchase(updatedPurchase);
       applyPurchaseUpdate(updatedPurchase);
@@ -276,8 +297,20 @@ export default function ClientPurchaseModal({
   };
 
   const handleDeleteExtraFee = async (fee: PurchaseExtraFee) => {
-    if (!currentPurchase) return;
-    const { updatedPurchase } = await deleteExtraFee(fee, currentPurchase.agreed_fees);
+    if (!currentPurchase || moneyBusy) return;
+    setExtraFeeResult(null);
+    setDeletingFeeId(fee.id);
+    const { deleted, updatedPurchase, error: deleteError } = await deleteExtraFee(
+      fee,
+      currentPurchase.agreed_fees
+    );
+    setDeletingFeeId(null);
+    // Nothing was removed: the row is still listed.
+    if (!deleted) {
+      setExtraFeeResult('deleteFailed');
+      return;
+    }
+    if (deleteError) setExtraFeeResult('deletePartial');
     if (updatedPurchase) {
       setCurrentPurchase(updatedPurchase);
       applyPurchaseUpdate(updatedPurchase);
@@ -539,12 +572,21 @@ export default function ClientPurchaseModal({
                     </p>
                   )}
                 </div>
-                {(paymentResult === 'failed' || paymentResult === 'partial') && (
+                {paymentResult && paymentResult !== 'saved' && (
                   <div className="banner banner--danger" role="alert">
                     <p>
-                      {paymentResult === 'failed'
-                        ? t('payments.saveFailed')
-                        : t('payments.totalsFailed')}
+                      {t(
+                        {
+                          failed: 'payments.saveFailed',
+                          partial: 'payments.totalsFailed',
+                          deleteFailed: 'payments.deleteFailed',
+                          deletePartial: 'payments.deleteTotalsFailed',
+                        }[paymentResult] as
+                          | 'payments.saveFailed'
+                          | 'payments.totalsFailed'
+                          | 'payments.deleteFailed'
+                          | 'payments.deleteTotalsFailed'
+                      )}
                     </p>
                   </div>
                 )}
@@ -588,6 +630,7 @@ export default function ClientPurchaseModal({
                         variant="primary"
                         type="submit"
                         loading={paymentSaving}
+                        disabled={moneyBusy}
                         style={{marginBottom: '15px'}}
                       >
                         {paymentSaving ? t('payments.saving') : t('payments.add')}
@@ -619,9 +662,11 @@ export default function ClientPurchaseModal({
                           variant="icon"
                           onClick={() => deletePaymentDialog.open(payment)}
                           className="rowRemoveBtn"
+                          loading={deletingPaymentId === payment.id}
+                          disabled={moneyBusy}
                           aria-label={t('payments.removeAria')}
                         >
-                          <X size={20} aria-hidden="true" />
+                          {deletingPaymentId !== payment.id && <X size={20} aria-hidden="true" />}
                         </Button>
                       </li>
                     ))}
@@ -635,9 +680,18 @@ export default function ClientPurchaseModal({
                 {extraFeeResult && (
                   <div className="banner banner--danger" role="alert">
                     <p>
-                      {extraFeeResult === 'failed'
-                        ? t('extraFees.saveFailed')
-                        : t('extraFees.totalsFailed')}
+                      {t(
+                        {
+                          failed: 'extraFees.saveFailed',
+                          partial: 'extraFees.totalsFailed',
+                          deleteFailed: 'extraFees.deleteFailed',
+                          deletePartial: 'extraFees.deleteTotalsFailed',
+                        }[extraFeeResult] as
+                          | 'extraFees.saveFailed'
+                          | 'extraFees.totalsFailed'
+                          | 'extraFees.deleteFailed'
+                          | 'extraFees.deleteTotalsFailed'
+                      )}
                     </p>
                   </div>
                 )}
@@ -675,6 +729,7 @@ export default function ClientPurchaseModal({
                         variant="primary"
                         type="submit"
                         loading={extraFeeSaving}
+                        disabled={moneyBusy}
                         style={{ marginBottom: '15px' }}
                       >
                         {extraFeeSaving ? t('payments.saving') : t('extraFees.add')}
@@ -706,9 +761,11 @@ export default function ClientPurchaseModal({
                           variant="icon"
                           onClick={() => deleteExtraFeeDialog.open(fee)}
                           className="rowRemoveBtn"
+                          loading={deletingFeeId === fee.id}
+                          disabled={moneyBusy}
                           aria-label={t('extraFees.removeAria')}
                         >
-                          <X size={20} aria-hidden="true" />
+                          {deletingFeeId !== fee.id && <X size={20} aria-hidden="true" />}
                         </Button>
                       </li>
                     ))}

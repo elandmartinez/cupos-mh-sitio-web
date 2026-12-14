@@ -54,7 +54,7 @@
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
   --color-info: #3b82f6;
-  --color-money: #72b940; /* light dollar-bill green — price values */
+  --color-money: #47791f; /* dollar-bill green, 5.2:1 on white — price values */
 
   /* --- Advisor CTA (WhatsApp) ------------------------------------------
      The one deliberate *second* action color: a solid green for the

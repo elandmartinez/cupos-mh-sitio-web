@@ -91,11 +91,10 @@ That covers the page subtitle, inactive tabs, section meta and chevrons, result
 counts, the pagination status and the user rows. Muted stays for text on white
 or `--color-surface-subtle`.
 
-`--color-money` is `#72b940` — a light dollar-bill green reserved for product
-price values (paired with the lucide dollar icon on the product card). At about
-2.4:1 on white it is below the WCAG text minimum, so it never carries a key
-figure (total paid, amount owed) or any text that is not also readable from its
-label and icon; key figures are ink.
+`--color-money` is `#47791f` — a dollar-bill green reserved for product price
+values and the lucide dollar icon beside them. It reads at 5.2:1 on white (4.8:1
+on the page color), above the 4.5:1 text minimum. Key figures (total paid, amount
+owed) stay ink.
 
 `--color-advisor` is `#15803d` (green-700, with `-hover` `#166534` / `-active`
 `#14532d`) — the **one deliberate second action color**, a solid green reserved
@@ -491,7 +490,7 @@ border     #e2e8f0   slate-200
 accent     #522e93   violet — primary actions
 accent-sub #efe9f9
 highlight  #be185d   pink — tags, active shipping step, details only
-money      #72b940   product price values only
+money      #47791f   product price values only
 danger     #b91c1c   on #fef2f2
 success    #047857   on #ecfdf5
 warning    #b45309   on #fffbeb

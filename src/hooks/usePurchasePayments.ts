@@ -117,20 +117,21 @@ export function usePurchasePayments() {
       const result = await purchasesPaymentsRepository.delete(payment.id);
       if (!result.ok) {
         setError(result.error);
-        return { updatedPurchase: null, error: result.error };
+        return { deleted: false, updatedPurchase: null, error: result.error };
       }
       const purchaseId = payment.client_purchase_id;
       if (purchaseId == null) {
-        return { updatedPurchase: null, error: null };
+        return { deleted: true, updatedPurchase: null, error: null };
       }
       const payments = (paymentsByPurchase[purchaseId] || []).filter((p) => p.id !== payment.id);
       setPaymentsByPurchase((prev) => ({ ...prev, [purchaseId]: payments }));
-      return persistTotals(
+      const totals = await persistTotals(
         purchaseId,
         payments,
         extraFeesByPurchase[purchaseId] || [],
         agreedFees
       );
+      return { deleted: true, ...totals };
     },
     [paymentsByPurchase, extraFeesByPurchase]
   );
@@ -168,20 +169,21 @@ export function usePurchasePayments() {
       const result = await purchasesExtraFeesRepository.delete(fee.id);
       if (!result.ok) {
         setError(result.error);
-        return { updatedPurchase: null, error: result.error };
+        return { deleted: false, updatedPurchase: null, error: result.error };
       }
       const purchaseId = fee.client_purchase_id;
       if (purchaseId == null) {
-        return { updatedPurchase: null, error: null };
+        return { deleted: true, updatedPurchase: null, error: null };
       }
       const extraFees = (extraFeesByPurchase[purchaseId] || []).filter((f) => f.id !== fee.id);
       setExtraFeesByPurchase((prev) => ({ ...prev, [purchaseId]: extraFees }));
-      return persistTotals(
+      const totals = await persistTotals(
         purchaseId,
         paymentsByPurchase[purchaseId] || [],
         extraFees,
         agreedFees
       );
+      return { deleted: true, ...totals };
     },
     [paymentsByPurchase, extraFeesByPurchase]
   );

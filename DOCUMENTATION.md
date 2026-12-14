@@ -642,9 +642,9 @@ Manages a purchase's **payments** and **extra fees** (two tables), cached keyed 
 | `fetchPaymentsForPurchase(purchaseId)` | `.eq('client_purchase_id', id)`, newest first. |
 | `fetchExtraFeesForPurchase(purchaseId)` | Same, against `purchases_extra_fees`. |
 | `addPayment(input, agreedFees)` | Inserts, caches, recomputes totals, writes them back, returns `updatedPurchase`. |
-| `deletePayment(payment, agreedFees)` | Deletes, caches, recomputes totals, returns `updatedPurchase`. |
+| `deletePayment(payment, agreedFees)` | Deletes, caches, recomputes totals, returns `deleted` and `updatedPurchase`. |
 | `addExtraFee(input, agreedFees)` | Inserts an extra fee, caches, recomputes totals, returns `updatedPurchase`. |
-| `deleteExtraFee(fee, agreedFees)` | Deletes an extra fee, caches, recomputes totals, returns `updatedPurchase`. |
+| `deleteExtraFee(fee, agreedFees)` | Deletes an extra fee, caches, recomputes totals, returns `deleted` and `updatedPurchase`. |
 
 Each mutation recomputes the parent purchase's totals from its payments *and*
 extra fees (`computePurchaseTotals`) and writes them back via
@@ -1105,9 +1105,8 @@ Ordered roughly by how much they matter:
     left in a component. A lint rule (or a grep-based CI check) would; there is no
     ESLint yet (§14.13).
 
-**Design refresh follow-ups.** The payment and extra-fee delete
-handlers in `clientPurchaseModal.tsx` still ignore failures. When a payment or fee saves
-but `updateTotals` fails, the purchase totals stay stale until the next payment or
+**Design refresh follow-ups.** When a payment or fee is saved or deleted but
+`updateTotals` fails, the purchase totals stay stale until the next payment or
 fee mutation recomputes them.
 
 ## 15. Git history
