@@ -7,7 +7,7 @@ implementation of the tokens below — when the two disagree, the CSS wins.
 Adapted from the Stitch `DESIGN.md` convention (see the `awesome-design-md`
 reference in `.agents/skills/`).
 
-**Last reviewed:** 2026-11-27
+**Last reviewed:** 2026-12-13
 
 ---
 
@@ -18,23 +18,28 @@ quota/commission tracker: a small operator books "cupos" (slots), adds client
 purchases, and logs payments. It is used on a phone, one-handed, often in a
 hurry — so **clarity and tap-target size beat decoration**.
 
-One hue supplies the brand: the Monster High violet (`--color-primary`).
-Everything else is a cool **slate** neutral — near-black ink, white surfaces,
-hairline borders and generous whitespace. Surfaces are **border-first**: the
-edge does the work, not a shadow.
+The Monster High violet (`--color-primary`) leads the brand, a pink highlight
+(`--color-highlight`) accents details, and everything else is a cool **slate**
+neutral on white cards over a very soft violet page.
 
-Feel: *calm ledger*. Not "SaaS gradient dashboard", not "AI purple wallpaper".
-The accent is a signature, not a wallpaper — one accent per screen.
+**Character where you arrive, calm where you work.** The header, the product
+cards and the sign-in screen carry Monster High personality (brand violet, pink
+details, the Monster High artwork). Forms and figures stay calm: white surfaces,
+ink text, no decoration competing with a number or a field.
 
-Density: **low** (3/10). Airy padding over compact tables. If a screen feels
-crowded, remove an element rather than shrink the type.
+Feel: *a calm ledger with a Monster High cover*. Not "SaaS gradient dashboard",
+not "AI purple wallpaper".
+
+Density: **low-medium** (4/10). Airy padding, with enough descriptive text on a
+card to understand it without opening it. If a screen feels crowded, remove an
+element rather than shrink the type.
 
 ## 2. Color palette & roles
 
 Brand hue is **given** — it comes from the client's logo and is not ours to
 re-tune. Consistency is achieved through *restrained usage*, not hue changes.
 
-**Brand accent — one, and only one**
+**Primary accent — the action color**
 
 | Token | Value | Role |
 | --- | --- | --- |
@@ -45,6 +50,16 @@ re-tune. Consistency is achieved through *restrained usage*, not hue changes.
 | `--color-primary-subtle-hover` / `-active` | `#e4d9f5` / `#d8c9ee` | Hover / pressed for that tint. |
 | `--color-on-primary` | `#ffffff` | Text on accent fills (9.6:1 on `#522e93`). |
 
+**Highlight — pink, details only**
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--color-highlight` | `#be185d` | Tags, the active shipping step, small decorative details. 6.0:1 on white. |
+| `--color-highlight-subtle` | `#fdf2f8` | Tint behind highlight tags. |
+
+Pink never fills a button, never colors a link or a focus ring, and never stands
+for a status. Violet stays the only primary action color.
+
 **Neutrals — one slate family, never pure black**
 
 | Token | Value | Role |
@@ -53,7 +68,8 @@ re-tune. Consistency is achieved through *restrained usage*, not hue changes.
 | `--color-text-muted` | `#64748b` | Secondary text, meta lines, labels. |
 | `--color-text-subtle` | `#94a3b8` | Least-important / disabled text. |
 | `--color-surface` | `#ffffff` | Cards, modals, the top bar. |
-| `--color-surface-subtle` | `#f8fafc` | Muted areas, inset fields, zebra rows. |
+| `--color-page` | `#f7f4fc` | Page background — very soft violet, so white cards stand out. |
+| `--color-surface-subtle` | `#f8fafc` | Muted areas inside a card: inset fields, zebra rows. |
 | `--color-surface-sunken` | `#f1f5f9` | Tracks, wells, hovered ghost buttons. |
 | `--color-border` | `#e2e8f0` | The default 1px hairline. |
 | `--color-border-strong` | `#cbd5e1` | Stronger dividers, secondary-button border. |
@@ -69,8 +85,11 @@ re-tune. Consistency is achieved through *restrained usage*, not hue changes.
 | `--color-info-text` / `-subtle` | `#1d4ed8` / `#eff6ff` |
 | `--color-neutral-text` / `-subtle` | `#334155` / `#f1f5f9` |
 
-`--color-money` is `#16a34a` — a light dollar-bill green reserved for product
-price values (paired with the `/dollar-symbol.png` icon on the product card).
+`--color-money` is `#72b940` — a light dollar-bill green reserved for product
+price values (paired with the lucide dollar icon on the product card). At about
+2.4:1 on white it is below the WCAG text minimum, so it never carries a key
+figure (total paid, amount owed) or any text that is not also readable from its
+label and icon; key figures are ink.
 
 `--color-advisor` is `#15803d` (green-700, with `-hover` `#166534` / `-active`
 `#14532d`) — the **one deliberate second action color**, a solid green reserved
@@ -80,15 +99,13 @@ used for decoration.
 
 **Rules**
 
-- One accent, on one thing per screen (the primary action). Everything else is
-  slate plus, where status is involved, a semantic badge.
-- **There is no second accent and no brand gradient.** Emphasis comes from
-  weight, size and the accent — never from a new hue. The single, documented
-  exception is the advisor CTA: `--color-advisor` appears only on that one
-  green button and nowhere else.
+- Violet is the action color, on one primary action per view. Pink highlights;
+  it never competes with that action.
+- **No third accent and no brand gradient.** The single other documented hue is
+  the advisor CTA: `--color-advisor` appears only on that one green button.
 - One gray family only: cool slate. Do not introduce warm/taupe grays.
 - Never pure `#000`, and never gray-black shadows. Shadows are tinted with the
-  ink hue — `rgba(15, 23, 42, …)`.
+  brand violet — `rgba(82, 46, 147, …)`.
 - Semantic color is never the only signal — pair it with text ("Pagado", "Sin
   pagos registrados") or an icon.
 
@@ -109,10 +126,13 @@ only — never for UI copy.
 | `--text-xl` | 20px | Section headings (h2). |
 | `--text-2xl` | 24px | Page title on mobile (`.title`), h1 base, login wordmark. |
 | `--text-3xl` | 32px | Page title from `640px` up, h1 at rest. |
-| `--text-4xl` | 48px | Reserved — not used today. |
+| `--text-4xl` | 48px | Key figures only: total paid, amount owed. Bold (700), tabular. |
 
 **Rules**
 
+- A **key figure** is `--text-4xl` / 700 / ink / tabular, with a short muted label
+  above it saying what it is. At most two per view. It must not overflow a 320px
+  screen: stack figures and let them wrap rather than shrinking the type.
 - Display/heading text: negative tracking (`--tracking-heading`, -0.02em) with
   `--leading-heading` (1.2). Small caps/labels: *positive* tracking
   (`--tracking-label`, 0.04em) with `text-transform: uppercase`.
@@ -181,9 +201,9 @@ validating never shifts the layout. Use the right `type`/`inputmode`/
 `autocomplete` (`type="email"` + `autoComplete="username"` on login).
 
 **Cards** (`.card` + the app's `.productCard` / `.purchaseCard`) — white, 1px
-hairline border, `--radius-lg`, 24px padding. **Border-first: no shadow at
-rest.** Hover may warm the border to the accent, signalling the whole card is
-actionable. A card can be made foldable with `.collapsibleCard`: the header row
+hairline border, `--radius-lg`, 24px padding, resting on `--shadow-card`.
+Actionable cards step up to `--shadow-card-hover` and warm the border to the
+accent on hover. A card can be made foldable with `.collapsibleCard`: the header row
 becomes the toggle (same `aria-expanded`/`aria-controls` contract as a section)
 and the body folds away and rests `hidden` — same animation and `hidden`
 contract as a section, so it is the *card* counterpart to `.collapsibleSection`
@@ -192,7 +212,8 @@ not a page-level heading row.
 
 **The product card is itself the button** (`.card.productCard`) — it carries no
 controls, just the image and what is worth knowing before opening it: name, value
-(with a dollar icon), purchase count. Tapping anywhere on it opens the product
+(with a dollar icon), purchase count and a short descriptive line saying what
+they mean. Tapping anywhere on it opens the product
 dialog,
 which is where "Compras", "Editar" and "Eliminar" live. Three buttons per card
 multiplied down a phone screen into a wall of chrome; one tap target keeps the
@@ -248,9 +269,18 @@ the numbers never move when the column changes.
 in `--color-primary`, accompanied by a `$paid / $agreed` label. Color alone never
 carries payment status: the `Pagado` / `Pendiente` badge does.
 
+**Icons** — one set, `lucide-react`, outline style, `currentColor`, stroke width
+2, sized 16 / 20 / 24px (32px in the shipping tracker). No PNG or emoji/glyph
+icons for UI actions or states. Decorative icons take `aria-hidden="true"`; an
+icon that is the only label needs `aria-label` on its control.
+
+**Shipping tracker** — the current step is pink (`--color-highlight`), completed
+steps violet, upcoming steps muted slate. Each step keeps its text label: color
+is never the only signal.
+
 **Badges** (`.badge` + modifiers) — pill, 12px/500, status only, never
 clickable or navigational: `--primary` (accent tint), `--success`, `--warning`,
-`--danger`, `--info`, `--neutral`.
+`--danger`, `--info`, `--neutral`, `--highlight` (pink tag).
 
 **Empty & loading states** — never a bare sentence in a box. Loading pairs the
 shared `.spinner` with `Estado…` copy inside an `aria-live="polite"` region;
@@ -316,15 +346,16 @@ toolbar-shaped arrangement on a phone is the one that genuinely needs a toolbar.
 
 ## 6. Depth, elevation & motion
 
-**Border-first.** Surfaces are defined by a 1px hairline, not a shadow: nothing
-in the resting UI floats. There is exactly **one** elevation token, for UI that
-is genuinely above the page.
+Cards float softly above the violet page. There are exactly **three** shadow
+levels, all tinted violet (`rgba(82, 46, 147, …)`), never gray-black.
 
 | Token | Use |
 | --- | --- |
-| `--shadow-elevated` | Floating UI only — modals, popovers. Tinted `rgba(15,23,42,…)`, never gray-black. |
+| `--shadow-card` | Cards at rest. |
+| `--shadow-card-hover` | Actionable cards on hover. |
+| `--shadow-elevated` | Modals, popovers and other floating UI. |
 | `--overlay-backdrop` | Modal backdrop — `rgba(15, 23, 42, 0.5)`. |
-| `--focus-ring` | 2px `--color-primary` ring at 2px offset — the one "special" surface treatment. |
+| `--focus-ring` | 2px `--color-primary` ring at 2px offset. |
 
 Radii: `--radius-sm` 4px (badges, small chips) · `--radius-md` 8px (inputs,
 buttons) · `--radius-lg` 12px (cards, modals) · `--radius-xl` 16px (large
@@ -342,6 +373,17 @@ leaving should get out of the way.
 | `--ease-standard` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Decelerate — arriving. |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Accelerate — leaving. |
 
+**Three feedback animations**, short and built from `transform`/`opacity`:
+
+| Moment | Motion |
+| --- | --- |
+| Card tap | The card presses in (`scale(0.98)`) over `--duration-fast`. |
+| Shipping progress | The track fills and the active step pops in, over `--duration-slow`. |
+| Payment confirmation | A check and message appear after a saved payment, over `--duration-slow`, in an `aria-live="polite"` region. |
+
+All three are disabled under `prefers-reduced-motion: reduce`; the end state
+(including the confirmation message) still shows.
+
 Two rules keep it honest. **Motion never moves the thing you are reading** —
 prefer opacity, and keep transforms small (`--space-16`–`--space-24`, 16–24px), so
 nothing reflows while it plays. And **every animation is skippable**: `prefers-reduced-motion: reduce`
@@ -355,8 +397,14 @@ that value written down a second time — **change one, change the other.**
 
 **Do**
 
-- Keep the app white/slate with **one** violet accent — a committed light theme,
-  not random dark sections.
+- Keep a committed light theme: white cards on the soft violet page, violet for
+  actions, pink for highlights. No random dark sections.
+- Keep character to the header, product cards and sign-in; keep forms and figures
+  calm.
+- Use `lucide-react` for every UI icon.
+- Use `/monster-high-background.jpg` (already in `public/`) as the sign-in
+  background, with the form on an opaque white card so text contrast never
+  depends on the artwork.
 - Give every interactive element a visible `:focus-visible` ring.
 - Make destructive actions confirm first (they do: `confirmModal.tsx`).
 - Show money with `formatCurrency()` (`Intl.NumberFormat`, no symbol)
@@ -370,13 +418,15 @@ that value written down a second time — **change one, change the other.**
 
 **Don't**
 
-- Don't add a second accent hue, a warm gray, or a new font.
+- Don't add a third accent hue, a warm gray, or a new font.
+- Don't use pink for buttons, links, focus or status.
 - Don't use `transition: all` — list the properties.
 - Don't remove an outline without replacing it with a focus ring.
 - Don't put `outline: none` on `:focus` only; support `:focus-visible`.
 - Don't nest cards inside cards; at most one surface level per concept.
 - Don't leave icon-only buttons unlabelled.
-- Don't reach for a shadow where a border would do, and never a gray-black one.
+- Don't invent a fourth shadow level, and never use a gray-black shadow.
+- Don't add PNG icons or a second icon set.
 - Don't fake a segmented control with `role="tab"`/`radiogroup` — two independent
   choices over a stored preference are `aria-pressed` buttons in a labelled
   `role="group"`, and a tablist would owe a keyboard contract we don't implement.
@@ -412,20 +462,28 @@ does not look ragged at 480px and up.
 
 ```
 ink        #0f172a   slate-900 (never #000)
+page       #f7f4fc   soft violet
 surface    #ffffff
 muted      #64748b   slate-500 (the only gray)
 border     #e2e8f0   slate-200
-accent     #522e93   violet — the ONLY accent
+accent     #522e93   violet — primary actions
 accent-sub #efe9f9
+highlight  #be185d   pink — tags, active shipping step, details only
+money      #72b940   product price values only
 danger     #b91c1c   on #fef2f2
 success    #047857   on #ecfdf5
 warning    #b45309   on #fffbeb
 radius     4 / 8 / 12 / 16px + pill
-shadow     one (--shadow-elevated), floating UI only
+shadow     card / card-hover / elevated — violet tinted
+icons      lucide-react only
+figures    48px bold ink: total paid, amount owed
 font       Outfit 400/500/600/700
 ```
 
 **Ready-to-use prompts**
+
+- *"Add a card."* → `.card` (it brings `--shadow-card`), a title, and one muted
+  line saying what the card is. Add hover elevation only if it is actionable.
 
 - *"Add a field to the product modal."* → Use `.fieldGroup` + `.label` +
   `.input`, a visible `<label htmlFor>` (never a placeholder), 8px radius, and
