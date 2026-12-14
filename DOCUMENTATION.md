@@ -7,6 +7,12 @@
 > as an ordered list, key figures, payment confirmation and new card copy. Details in
 > `CHANGELOG.md`; the visual contract is `DESIGN.md`.
 >
+> **2026-12-13 — Admin filters** (on `feat/admin-filters-sales-tabs`): the
+> "Mis productos" tab has two sub-tabs, "Productos" and "Productos vendidos"
+> (`?view=sold`), which replace its two collapsible sections (`SalesSection` lives
+> in the second). `filtersPanel.tsx` + `helpers/listFilters.ts` filter sold
+> products and custom orders client-side; this supersedes older descriptions below.
+>
 > This document describes the project as it exists today: what it does, how it is
 > wired together, and what is still rough. Keep it updated as the app grows.
 

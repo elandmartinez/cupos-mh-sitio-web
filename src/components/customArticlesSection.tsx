@@ -8,6 +8,8 @@ import { usePresent } from '../hooks/usePresent';
 import { useFormatters } from '../hooks/useFormatters';
 import CollapsibleSection from './collapsibleSection';
 import EmptyState from './emptyState';
+import FiltersPanel from './filtersPanel';
+import { applyFilters, EMPTY_FILTERS } from '../helpers/listFilters';
 import Button from './button';
 import { SkeletonList, SkeletonCard, Pagination } from './ui';
 import { useCustomArticleImages } from '../hooks/useCustomArticleImages';
@@ -33,11 +35,7 @@ function profileLabel(profile: Profile | undefined): string {
  * collapsible section and its dialog as siblings (so the dialog is never hidden
  * by the section folding).
  */
-export default function CustomArticlesSection({
-  refreshToken = 0,
-}: {
-  refreshToken?: number;
-}) {
+export default function CustomArticlesSection() {
   const { t } = useTranslation();
   const { formatCurrency, formatDate } = useFormatters();
   const {
@@ -72,13 +70,15 @@ export default function CustomArticlesSection({
   // The search box's local text, applied client-side to the full order list.
   const [searchInput, setSearchInput] = useState('');
 
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders, refreshToken]);
+  }, [fetchOrders]);
 
   useEffect(() => {
     fetchProfiles();
-  }, [fetchProfiles, refreshToken]);
+  }, [fetchProfiles]);
 
   // profile_id -> Profile, for stamping each card with its owner.
   const profileById = useMemo(() => {
@@ -89,12 +89,18 @@ export default function CustomArticlesSection({
 
   const filteredOrders = useMemo(() => {
     const q = searchInput.trim().toLowerCase();
-    return orders.filter((order) => {
+    const matches = orders.filter((order) => {
       if (clientFilter !== 'all' && order.profile_id !== clientFilter) return false;
       if (q && !(order.name || '').toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [orders, clientFilter, searchInput]);
+    return applyFilters(matches, filters, {
+      date: (order) => order.date_to_deliver,
+      price: (order) =>
+        (order.track?.agreed_fees ?? 0) + (order.track?.extra_charges_total ?? 0),
+      names: { name: (order) => order.name ?? '' },
+    });
+  }, [orders, clientFilter, searchInput, filters]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
   const currentPage = Math.min(page, totalPages - 1);
@@ -163,41 +169,30 @@ export default function CustomArticlesSection({
   return (
     <>
       <CollapsibleSection title={t('customOrders.sectionTitle')} meta={meta}>
-        {loading && orders.length === 0 ? (
-          <SkeletonList label={t('customOrders.loading')} />
-        ) : orders.length === 0 ? (
-          <EmptyState
-            art="sales"
-            title={t('customOrders.emptyTitle')}
-            body={t('customOrders.emptyBody')}
-            action={
-              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
-                {t('customOrders.new')}
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            <div className="pageHeaderActions" style={{ marginBottom: 'var(--space-12)' }}>
-              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
-                {t('customOrders.new')}
-              </Button>
-            </div>
-            <div className="filterRow">
-              <div className="fieldGroup searchField">
-                <label className="label" htmlFor="customOrderSearch">
-                  {t('customOrders.searchLabel')}
-                </label>
-                <input
-                  id="customOrderSearch"
-                  className="input"
-                  type="search"
-                  placeholder={t('customOrders.searchPlaceholder')}
-                  value={searchInput}
-                  onChange={handleSearchChange}
-                />
-              </div>
-              <div className="fieldGroup filterSelectField">
+        <FiltersPanel
+          value={filters}
+          onChange={(next) => {
+            setFilters(next);
+            setPage(0);
+          }}
+          dateLabel={t('customOrders.dateToDeliver')}
+          sortOptions={[
+            { value: 'name:asc', label: t('filters.nameAsc') },
+            { value: 'name:desc', label: t('filters.nameDesc') },
+          ]}
+          onRefresh={() => {
+            fetchOrders();
+            fetchProfiles();
+          }}
+          refreshLabel={t('nav.refreshOrdersAria')}
+          extra={{
+            active: clientFilter !== 'all',
+            onClear: () => {
+              setClientFilter('all');
+              setPage(0);
+            },
+            field: (
+              <div className="fieldGroup">
                 <label className="label" htmlFor="customOrderClientFilter">
                   {t('customOrders.filterClient')}
                 </label>
@@ -218,10 +213,52 @@ export default function CustomArticlesSection({
                   ))}
                 </select>
               </div>
+            ),
+          }}
+        />
+        {loading && orders.length === 0 ? (
+          <SkeletonList label={t('customOrders.loading')} />
+        ) : orders.length === 0 ? (
+          <EmptyState
+            art="sales"
+            title={t('customOrders.emptyTitle')}
+            body={t('customOrders.emptyBody')}
+            action={
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+                {t('customOrders.new')}
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="filterRow">
+              <div className="fieldGroup searchField">
+                <label className="label" htmlFor="customOrderSearch">
+                  {t('customOrders.searchLabel')}
+                </label>
+                <input
+                  id="customOrderSearch"
+                  className="input"
+                  type="search"
+                  placeholder={t('customOrders.searchPlaceholder')}
+                  value={searchInput}
+                  onChange={handleSearchChange}
+                />
+              </div>
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => orderDialog.open(null)} aria-haspopup="dialog">
+                {t('customOrders.new')}
+              </Button>
             </div>
             <p className="customOrderCount">
               {t('customOrders.count', { count: filteredOrders.length })}
             </p>
+            {filteredOrders.length === 0 && (
+              <EmptyState
+                art="sales"
+                title={t('filters.noResultsTitle')}
+                body={t('filters.noResultsBody')}
+              />
+            )}
             <div className="articlesGrid">
               {pageOrders.map((order) => {
                 const track = order.track;

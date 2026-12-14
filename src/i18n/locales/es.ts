@@ -87,6 +87,9 @@ const es = {
   },
 
   products: {
+    viewsAria: 'Vistas de productos',
+    viewCatalog: 'Productos',
+    viewSold: 'Productos vendidos',
     sectionTitle: 'Mis productos',
     count_one: '{{count}} producto',
     count_other: '{{count}} productos',
@@ -245,6 +248,31 @@ const es = {
   figures: {
     paid: 'Total pagado',
     owed: 'Saldo pendiente',
+  },
+
+  filters: {
+    button: 'Filtros',
+    active_one: '{{count}} activo',
+    active_other: '{{count}} activos',
+    saleDate: 'Fecha de venta',
+    from: 'Desde',
+    to: 'Hasta',
+    price: 'Precio',
+    min: 'Mínimo',
+    max: 'Máximo',
+    sort: 'Ordenar',
+    sortDefault: 'Orden predeterminado',
+    clientAsc: 'Cliente (A-Z)',
+    clientDesc: 'Cliente (Z-A)',
+    productAsc: 'Producto (A-Z)',
+    productDesc: 'Producto (Z-A)',
+    nameAsc: 'Nombre (A-Z)',
+    nameDesc: 'Nombre (Z-A)',
+    clear: 'Limpiar filtros',
+    dateError: 'La fecha inicial es posterior a la final.',
+    priceError: 'El mínimo es mayor que el máximo.',
+    noResultsTitle: 'Sin resultados',
+    noResultsBody: 'Nada coincide con estos filtros. Ajústalos o límpialos.',
   },
 
   pagination: {

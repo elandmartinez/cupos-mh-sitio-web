@@ -11,7 +11,6 @@ import { useAuth } from '../context/authContext';
 import ConfirmModal from './confirmModal';
 import ProductImage from './productImage';
 import Modal from './modal';
-import CollapsibleSection from './collapsibleSection';
 import SalesSection from './salesSection';
 import CustomArticlesSection from './customArticlesSection';
 import AdminPanel from './adminPanel';
@@ -62,6 +61,10 @@ function writeTabToUrl(tab: TabKey): void {
   window.history.replaceState(null, '', url);
 }
 
+type ProductsView = 'catalog' | 'sold';
+const PRODUCTS_VIEWS: ProductsView[] = ['catalog', 'sold'];
+const VIEW_PARAM = 'view';
+
 export default function Dashboard() {
   const { t } = useTranslation();
   // Money in the panel follows the interface language (see helpers/currency).
@@ -111,6 +114,41 @@ export default function Dashboard() {
     admin: null,
   });
 
+  // The products tab's inner view, kept in the URL like the tab itself.
+  const [productsView, setProductsViewState] = useState<ProductsView>(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get(VIEW_PARAM) === 'sold'
+      ? 'sold'
+      : 'catalog'
+  );
+  const viewRefs = useRef<Record<ProductsView, HTMLButtonElement | null>>({
+    catalog: null,
+    sold: null,
+  });
+  const setProductsView = (next: ProductsView) => {
+    setProductsViewState(next);
+    const url = new URL(window.location.href);
+    if (next === 'catalog') url.searchParams.delete(VIEW_PARAM);
+    else url.searchParams.set(VIEW_PARAM, next);
+    window.history.replaceState(null, '', url);
+  };
+  // Two tabs: either arrow goes to the other one; Home/End jump to an end.
+  const handleViewKeyDown = (e: React.KeyboardEvent, view: ProductsView) => {
+    const other: ProductsView = view === 'catalog' ? 'sold' : 'catalog';
+    const next: ProductsView | null =
+      e.key === 'ArrowRight' || e.key === 'ArrowLeft'
+        ? other
+        : e.key === 'Home'
+          ? 'catalog'
+          : e.key === 'End'
+            ? 'sold'
+            : null;
+    if (!next || next === view) return;
+    e.preventDefault();
+    viewRefs.current[next]?.focus();
+    setProductsView(next);
+  };
+
   // Selecting a tab also rewrites the URL, so the current section survives a
   // reload and can be shared as a link. `replaceState` keeps each tab switch
   // out of the browser's back/forward history.
@@ -119,10 +157,8 @@ export default function Dashboard() {
     writeTabToUrl(next);
   };
 
-  // Bumped by a tab's reload button to re-run that tab's fetch. Orders and admin
-  // own their hooks inside their own components, so the parent just increments a
-  // token the child watches instead of reaching into its state.
-  const [ordersRefreshToken, setOrdersRefreshToken] = useState(0);
+  // Bumped by the admin tab's reload button to re-run its fetch: the panel owns
+  // its hooks, so the parent increments a token the child watches.
   const [adminRefreshToken, setAdminRefreshToken] = useState(0);
 
   // Arrow keys move between tabs and select as they go (automatic activation);
@@ -435,18 +471,6 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'products'}
         >
-          <div className="tabToolbar">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="btnIcon btnRefresh"
-              aria-label={t('nav.refreshProductsAria')}
-              title={t('nav.refresh')}
-            >
-              <RefreshCw size={20} aria-hidden="true" />
-            </button>
-          </div>
-
           {/* A failure that blocks the panel is a banner above it, never a toast:
               it stays on screen, names what failed and offers the retry. */}
           {error && (
@@ -458,8 +482,47 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="dashboardSections">
-            <CollapsibleSection title={t('products.sectionTitle')} meta={productsMeta}>
+          <div className="tabList subTabList" role="tablist" aria-label={t('products.viewsAria')}>
+            {PRODUCTS_VIEWS.map((view) => (
+              <button
+                key={view}
+                type="button"
+                role="tab"
+                id={`tab-${view}`}
+                ref={(el) => {
+                  viewRefs.current[view] = el;
+                }}
+                aria-selected={productsView === view}
+                aria-controls={`tabpanel-${view}`}
+                tabIndex={productsView === view ? 0 : -1}
+                className="tab"
+                onClick={() => setProductsView(view)}
+                onKeyDown={(e) => handleViewKeyDown(e, view)}
+              >
+                {t(view === 'catalog' ? 'products.viewCatalog' : 'products.viewSold')}
+              </button>
+            ))}
+          </div>
+
+          <div
+            id="tabpanel-catalog"
+            role="tabpanel"
+            aria-labelledby="tab-catalog"
+            className="tabPanel"
+            hidden={productsView !== 'catalog'}
+          >
+              <div className="tabToolbar">
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  className="btnIcon btnRefresh"
+                  aria-label={t('nav.refreshProductsAria')}
+                  title={t('nav.refresh')}
+                >
+                  <RefreshCw size={20} aria-hidden="true" />
+                </button>
+              </div>
+              {productsMeta && <p className="viewMeta">{productsMeta}</p>}
               {loading && products.length === 0 ? (
                 /* First load only: the grid keeps its shape so nothing jumps when
                    the real cards arrive. A refresh leaves the products on screen,
@@ -561,9 +624,16 @@ export default function Dashboard() {
                 </>
               )}
               <Pagination page={page} totalPages={Math.ceil(totalCount / pageSize)} onPageChange={setPage} />
-            </CollapsibleSection>
-  
-            <CollapsibleSection title={t('sales.sectionTitle')} meta={salesMeta}>
+          </div>
+
+          <div
+            id="tabpanel-sold"
+            role="tabpanel"
+            aria-labelledby="tab-sold"
+            className="tabPanel"
+            hidden={productsView !== 'sold'}
+          >
+              {salesMeta && <p className="viewMeta">{salesMeta}</p>}
               <SalesSection
                 purchases={allPurchases}
                 loading={purchasesLoading}
@@ -571,8 +641,6 @@ export default function Dashboard() {
                 onRetry={handleRefresh}
                 onOpenPurchase={handleOpenPurchase}
               />
-            </CollapsibleSection>
-
           </div>
         </div>
 
@@ -583,18 +651,7 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'orders'}
         >
-          <div className="tabToolbar">
-            <button
-              type="button"
-              onClick={() => setOrdersRefreshToken((v) => v + 1)}
-              className="btnIcon btnRefresh"
-              aria-label={t('nav.refreshOrdersAria')}
-              title={t('nav.refresh')}
-            >
-              <RefreshCw size={20} aria-hidden="true" />
-            </button>
-          </div>
-          <CustomArticlesSection refreshToken={ordersRefreshToken} />
+          <CustomArticlesSection />
         </div>
 
         <div

@@ -1418,13 +1418,6 @@
   min-width: 0;
 }
 
-/* The labelled client-filter group keeps the select's width even though the
-   label now sits above it (the old width lived on the select itself). */
-.filterSelectField {
-  flex: 0 1 16rem;
-  min-width: 9rem;
-}
-
 /* A section toolbar: a labelled search beside the section's primary action
    (the admin panel's "Nuevo usuario" row). Stacks on a phone — search full
    width over the button — then sits the two in one row from 480px up, the
@@ -2087,4 +2080,75 @@
   .paymentConfirmation {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Filters disclosure and the products sub-tabs                           */
+/* ---------------------------------------------------------------------- */
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: var(--space-16);
+}
+
+/* The wrapper is the folding element; stretch it across the list. */
+.filters > div {
+  align-self: stretch;
+}
+
+/* "Filtros" at the start, reload at the far end. */
+.filtersBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.filtersPanel {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--space-16);
+  margin-top: var(--space-12);
+  padding: var(--space-16);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.filtersGroup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.filtersGroup > :not(legend):not(.fieldGroup) {
+  grid-column: 1 / -1;
+}
+
+.filtersGroup .input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .filtersPanel {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.subTabList {
+  margin-bottom: var(--space-16);
+}
+
+.viewMeta {
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-sm);
+  color: var(--color-neutral-text);
 }
