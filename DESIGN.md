@@ -268,7 +268,8 @@ contract as the main tabs; both panels stay mounted and rest `hidden`.
 
 **Filters** (`filtersPanel.tsx`) — a secondary button with a count of applied
 filters, disclosing a flat bordered panel: date range, price range, alphabetical
-order and "Limpiar filtros". One column on a phone, two from `640px`. It never
+order and "Limpiar filtros". The list's reload icon button sits at the far right of
+the same bar, and the bar stays visible in loading, empty and error states. One column on a phone, two from `640px`. It never
 uses a primary button, and a filtered-to-nothing list says so.
 
 **Ledger rows** (`.saleRow`, "Mis ventas") — each sale is a tappable row (white,

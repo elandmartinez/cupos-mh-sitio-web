@@ -15,6 +15,7 @@ apart from what has been sold.
 - New `FiltersPanel` and `helpers/listFilters.ts`, used by sold products (sale
   date, total owed, client or product name) and custom orders (delivery date,
   total owed, order name). Filtering is client-side on rows already loaded.
+- The reload button of both filtered lists sits at the far right of the filters bar.
 
 ---
 ## 2026-12-13 — Monster High design refresh

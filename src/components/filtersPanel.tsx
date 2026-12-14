@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCollapsiblePanel } from '../hooks/useCollapsiblePanel';
@@ -13,6 +13,9 @@ interface FiltersPanelProps {
   dateLabel: string;
   /** Sort choices; each `value` is `<sortKey>:asc|desc` (see `applyFilters`). */
   sortOptions: { value: string; label: string }[];
+  /** Reloads the filtered list; its button sits at the far end of the bar. */
+  onRefresh: () => void;
+  refreshLabel: string;
 }
 
 /**
@@ -20,7 +23,14 @@ interface FiltersPanelProps {
  * alphabetical order. A disclosure (`aria-expanded` / `aria-controls`) that
  * rests `hidden`; the button shows how many filters are applied.
  */
-export default function FiltersPanel({ value, onChange, dateLabel, sortOptions }: FiltersPanelProps) {
+export default function FiltersPanel({
+  value,
+  onChange,
+  dateLabel,
+  sortOptions,
+  onRefresh,
+  refreshLabel,
+}: FiltersPanelProps) {
   const { t } = useTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -38,18 +48,29 @@ export default function FiltersPanel({ value, onChange, dateLabel, sortOptions }
 
   return (
     <div className="filters">
-      <Button
-        variant="secondary"
-        icon={<SlidersHorizontal size={16} aria-hidden="true" />}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t('filters.button')}
-        {active > 0 && (
-          <span className="badge badge--primary">{t('filters.active', { count: active })}</span>
-        )}
-      </Button>
+      <div className="filtersBar">
+        <Button
+          variant="secondary"
+          icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {t('filters.button')}
+          {active > 0 && (
+            <span className="badge badge--primary">{t('filters.active', { count: active })}</span>
+          )}
+        </Button>
+        <Button
+          variant="icon"
+          className="btnRefresh"
+          aria-label={refreshLabel}
+          title={t('nav.refresh')}
+          onClick={onRefresh}
+        >
+          <RefreshCw size={20} aria-hidden="true" />
+        </Button>
+      </div>
 
       <div id={id} ref={ref} hidden={hidden}>
         <div className="filtersPanel">

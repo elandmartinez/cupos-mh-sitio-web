@@ -35,11 +35,7 @@ function profileLabel(profile: Profile | undefined): string {
  * collapsible section and its dialog as siblings (so the dialog is never hidden
  * by the section folding).
  */
-export default function CustomArticlesSection({
-  refreshToken = 0,
-}: {
-  refreshToken?: number;
-}) {
+export default function CustomArticlesSection() {
   const { t } = useTranslation();
   const { formatCurrency, formatDate } = useFormatters();
   const {
@@ -78,11 +74,11 @@ export default function CustomArticlesSection({
 
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders, refreshToken]);
+  }, [fetchOrders]);
 
   useEffect(() => {
     fetchProfiles();
-  }, [fetchProfiles, refreshToken]);
+  }, [fetchProfiles]);
 
   // profile_id -> Profile, for stamping each card with its owner.
   const profileById = useMemo(() => {
@@ -173,6 +169,23 @@ export default function CustomArticlesSection({
   return (
     <>
       <CollapsibleSection title={t('customOrders.sectionTitle')} meta={meta}>
+        <FiltersPanel
+          value={filters}
+          onChange={(next) => {
+            setFilters(next);
+            setPage(0);
+          }}
+          dateLabel={t('customOrders.dateToDeliver')}
+          sortOptions={[
+            { value: 'name:asc', label: t('filters.nameAsc') },
+            { value: 'name:desc', label: t('filters.nameDesc') },
+          ]}
+          onRefresh={() => {
+            fetchOrders();
+            fetchProfiles();
+          }}
+          refreshLabel={t('nav.refreshOrdersAria')}
+        />
         {loading && orders.length === 0 ? (
           <SkeletonList label={t('customOrders.loading')} />
         ) : orders.length === 0 ? (
@@ -229,18 +242,6 @@ export default function CustomArticlesSection({
                 </select>
               </div>
             </div>
-            <FiltersPanel
-              value={filters}
-              onChange={(next) => {
-                setFilters(next);
-                setPage(0);
-              }}
-              dateLabel={t('customOrders.dateToDeliver')}
-              sortOptions={[
-                { value: 'name:asc', label: t('filters.nameAsc') },
-                { value: 'name:desc', label: t('filters.nameDesc') },
-              ]}
-            />
             <p className="customOrderCount">
               {t('customOrders.count', { count: filteredOrders.length })}
             </p>

@@ -157,10 +157,8 @@ export default function Dashboard() {
     writeTabToUrl(next);
   };
 
-  // Bumped by a tab's reload button to re-run that tab's fetch. Orders and admin
-  // own their hooks inside their own components, so the parent just increments a
-  // token the child watches instead of reaching into its state.
-  const [ordersRefreshToken, setOrdersRefreshToken] = useState(0);
+  // Bumped by the admin tab's reload button to re-run its fetch: the panel owns
+  // its hooks, so the parent increments a token the child watches.
   const [adminRefreshToken, setAdminRefreshToken] = useState(0);
 
   // Arrow keys move between tabs and select as they go (automatic activation);
@@ -473,18 +471,6 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'products'}
         >
-          <div className="tabToolbar">
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="btnIcon btnRefresh"
-              aria-label={t('nav.refreshProductsAria')}
-              title={t('nav.refresh')}
-            >
-              <RefreshCw size={20} aria-hidden="true" />
-            </button>
-          </div>
-
           {/* A failure that blocks the panel is a banner above it, never a toast:
               it stays on screen, names what failed and offers the retry. */}
           {error && (
@@ -525,6 +511,17 @@ export default function Dashboard() {
             className="tabPanel"
             hidden={productsView !== 'catalog'}
           >
+              <div className="tabToolbar">
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  className="btnIcon btnRefresh"
+                  aria-label={t('nav.refreshProductsAria')}
+                  title={t('nav.refresh')}
+                >
+                  <RefreshCw size={20} aria-hidden="true" />
+                </button>
+              </div>
               {productsMeta && <p className="viewMeta">{productsMeta}</p>}
               {loading && products.length === 0 ? (
                 /* First load only: the grid keeps its shape so nothing jumps when
@@ -654,18 +651,7 @@ export default function Dashboard() {
           className="tabPanel"
           hidden={activeTab !== 'orders'}
         >
-          <div className="tabToolbar">
-            <button
-              type="button"
-              onClick={() => setOrdersRefreshToken((v) => v + 1)}
-              className="btnIcon btnRefresh"
-              aria-label={t('nav.refreshOrdersAria')}
-              title={t('nav.refresh')}
-            >
-              <RefreshCw size={20} aria-hidden="true" />
-            </button>
-          </div>
-          <CustomArticlesSection refreshToken={ordersRefreshToken} />
+          <CustomArticlesSection />
         </div>
 
         <div

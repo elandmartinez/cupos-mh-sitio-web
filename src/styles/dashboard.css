@@ -2105,6 +2105,14 @@
   align-self: stretch;
 }
 
+/* "Filtros" at the start, reload at the far end. */
+.filtersBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8);
+}
+
 .filtersPanel {
   display: grid;
   grid-template-columns: 1fr;
