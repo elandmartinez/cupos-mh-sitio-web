@@ -19,6 +19,12 @@
   min-height: 100dvh;
   padding: max(var(--space-16), env(safe-area-inset-top)) var(--page-padding)
     max(var(--space-16), env(safe-area-inset-bottom));
+  /* The Monster High artwork: a small dark pattern, so it repeats, under a flat
+     violet scrim. Every piece of text sits on its own opaque white surface. */
+  background-color: var(--color-primary);
+  background-image: linear-gradient(var(--overlay-signin), var(--overlay-signin)),
+    url('/monster-high-background.jpg');
+  background-repeat: repeat;
 }
 
 /* Language switch, parked opposite the reading start so it never competes with
@@ -30,6 +36,11 @@
   min-height: 2.5rem;
 }
 
+.authTopBar .langSwitch {
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+}
+
 /* ---- Hero / wordmark ---------------------------------------------------- */
 
 .authHero {
@@ -38,6 +49,12 @@
   align-items: center;
   gap: var(--space-8);
   width: 100%;
+  max-width: 25rem;
+  margin: 0 auto;
+  padding: var(--space-16);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
@@ -74,6 +91,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .authHeader {

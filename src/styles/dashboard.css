@@ -17,7 +17,7 @@
 .pageContainer {
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--color-surface-subtle);
+  background-color: var(--color-page);
   color: var(--color-text);
 }
 
@@ -30,7 +30,8 @@
   align-items: center;
   gap: var(--space-12);
   background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  /* The pink detail: a thin highlight rule under the bar. */
+  border-bottom: 2px solid var(--color-highlight);
   padding: max(var(--space-12), env(safe-area-inset-top)) var(--page-padding)
     var(--space-12);
 }
@@ -88,7 +89,12 @@
 .btnRefresh,
 .btnClose {
   flex-shrink: 0;
-  font-size: var(--text-2xl);
+}
+
+/* Muted slate fails AA on the violet page, so text sitting directly on it
+   uses the neutral step (see DESIGN.md §2). */
+.pageHeaderText .textMuted {
+  color: var(--color-neutral-text);
 }
 
 /* Page-level errors sit above the sections they explain. */
@@ -132,7 +138,7 @@
   font-family: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
   cursor: pointer;
   transition: color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-fast) var(--ease-standard);
@@ -193,19 +199,21 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border-radius: 10px 10px 10px 10px;
-  transition: all var(--duration-slow) var(--ease-standard);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
-/* The border warming to the accent plus a subtle lift is the hover cue — the
-   same signal the sale rows use, so every clickable surface scales alike. */
+/* Hover elevates and warms the border to the accent — the same signal every
+   actionable card uses. */
 .card.productCard:hover {
-  box-shadow: 1px 1px 10px var(--color-hover-primary);
-  scale: 1.01;
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
 }
 
-/* Pressed deepens that same border — the house `:active` is a colour step, and
-   a `translateY` here would shift the whole grid cell. */
+/* Pressed deepens that same border; the tap scale lives with the motion rules
+   at the end of this file. */
 .card.productCard:active {
   border-color: var(--color-primary-active);
 }
@@ -222,6 +230,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 /* Mirrors `.productImage`: a bleeding 16/9 block with the card's top corners. */
@@ -328,8 +337,13 @@
 .productValueIcon {
   width: 1rem;
   height: 1rem;
-  object-fit: contain;
   flex: 0 0 auto;
+}
+
+.productStatusLine {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .productPurchases {
@@ -431,9 +445,9 @@
   gap: var(--space-16);
 }
 
-/* A purchase is a whole-card <button>: tapping it opens the client-purchase
+/* A purchase is a whole-card control: tapping it opens the client-purchase
    modal (edit + payments). The compound selector beats `.card` regardless of
-   file order; the subtle fill keeps each purchase reading as a nested record. */
+   file order. */
 .card.purchaseCard {
   display: flex;
   flex-direction: column;
@@ -445,17 +459,14 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  background-color: var(--color-surface-subtle);
-  transition: transform var(--duration-base) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
-/* The card lifts and its hairline warms on hover — the surface is the control. */
 .card.purchaseCard:hover {
-  transform: scale(1.1);
   border-color: var(--color-primary);
-  position: relative;
-  z-index: 1;
+  box-shadow: var(--shadow-card-hover);
 }
 
 .card.purchaseCard:active {
@@ -465,13 +476,6 @@
 .card.purchaseCard:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-/* A card that lifts on hover should not move for a reduced-motion reader. */
-@media (prefers-reduced-motion: reduce) {
-  .card.purchaseCard:hover {
-    transform: none;
-  }
 }
 
 /* Name + badge on one row, the progress bar below. */
@@ -634,8 +638,8 @@
   color: var(--color-text-muted);
 }
 
-/* The status stepper inside the modal: the shared `.statusProgress` is tuned for
-   a row context (100% basis), so reset it to a full-width auto-height block. */
+/* The status tracker inside the modal: `.statusProgress` is tuned for a row
+   context (100% basis), so reset it to a full-width auto-height block. */
 .purchaseDetailBody .statusProgress {
   flex: 0 0 auto;
   width: 100%;
@@ -969,7 +973,6 @@
    parent's gap, and `min-width: 0` keeps a wide child from overflowing it. */
 .collapsibleSection {
   min-width: 0;
-  transition: all var(--durations-slow) var(--ease-standard);
 }
 
 .collapsibleHeading {
@@ -995,7 +998,7 @@
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
-  transition: all var(--duration-slow) var(--ease-standard);
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .collapsibleTitle {
@@ -1007,15 +1010,16 @@
 .collapsibleMeta {
   margin-left: auto;
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .collapsibleChevron {
+  display: inline-flex;
   flex-shrink: 0;
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
 }
 
 /* The fold panel for a section. Carries no padding of its own; the height is
@@ -1076,7 +1080,7 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: all var(--duration-slow) var(--ease-standard);
+  transition: border-color var(--duration-fast) var(--ease-standard);
   padding: var(--space-12);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-16);
@@ -1119,9 +1123,12 @@
   border-bottom: none;
 }
 
-.saleRow:hover {
-  box-shadow: none;
-  scale: 1.01;
+/* Ledger rows stay flat: hover only warms the border, and only where a pointer
+   can actually hover. */
+@media (hover: hover) {
+  .saleRow:hover {
+    border-color: var(--color-primary);
+  }
 }
 
 /* Mirrors `.saleMain`: the client name with its metadata underneath. */
@@ -1229,18 +1236,19 @@
   gap: var(--space-12);
   padding: var(--space-12);
   width: 100%;
-  background-color: var(--color-primary-subtle);
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border-radius: 10px;
-  transition: all var(--duration-slow) var(--ease-standard);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
 .card.articleCard:hover {
-  box-shadow: 1px 1px 10px var(--color-hover-primary);
-  scale: 1.01;
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .card.articleCard:active {
@@ -1272,8 +1280,7 @@
   border: 1px dashed var(--color-border);
 }
 .imagePlaceholderIcon {
-  font-size: 1.5rem;
-  line-height: 1;
+  display: inline-flex;
 }
 .imagePlaceholderText {
   font-size: var(--text-sm);
@@ -1390,7 +1397,7 @@
 .customOrderCount {
   margin: 0 0 var(--space-16);
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
 }
 
 /* Search + client-filter controls sit in one wrapping row under the action
@@ -1448,7 +1455,7 @@
 
 .paginationStatus {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1485,133 +1492,154 @@
 }
 
 /* ---------------------------------------------------------------------- */
-/* Shipping-lifecycle stepper                                              */
-/* Six icons joined by a line that fills to the current stage. Rendered   */
-/* inside <button> rows/cards, so it is spans + img only (phrasing        */
-/* content — no div/ol/li/p/h*).                                          */
+/* Shipping-lifecycle tracker                                             */
+/* An ordered list of the six stages. Upcoming steps are muted, completed */
+/* ones violet, the current one pink. `--vertical` (dialogs) shows every  */
+/* label; `--compact` (list cards) shows the icons plus the current label */
+/* and hides the other labels visually.                                   */
 /* ---------------------------------------------------------------------- */
 .statusProgress {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
   flex: 0 0 100%;
-  margin-top: var(--space-32);
-}
-
-.statusSteps {
-  display: flex;
-  align-items: center;
-  width: 100%;
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .statusStep {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  min-width: 0;
+  color: var(--color-text-muted);
 }
 
-/* The connector to the NEXT step; the last step has none. Placed after the
-   icon so it starts right at the icon's edge — a `::before` on the next step
-   left a blank gap between the icon and the line. */
-.statusStep::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background-color: var(--color-border);
+.statusStep.is-complete {
+  color: var(--color-primary);
 }
 
-.statusStep:last-child::after {
-  display: none;
-}
-
-/* The line fills up to — but not past — the current step. */
-.statusStep.is-active:not(.is-current)::after {
-  background-color: var(--color-primary);
+.statusStep.is-current {
+  color: var(--color-highlight);
 }
 
 .statusIcon {
   flex: 0 0 auto;
-  width: 1.75rem;
-  height: 1.75rem;
-  object-fit: contain;
-  opacity: 0.35;
-  filter: grayscale(1);
-  transition: opacity var(--duration-base) var(--ease-standard),
-    filter var(--duration-base) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard);
+  width: 2rem;
+  height: 2rem;
 }
 
-/* The icon wrapper anchors the hover tooltip that describes the stage. */
-.statusIconWrap {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-flex;
-}
-
-/* Tooltip bubble above the icon, describing what this stage means. The icons
-   are decorative (the current stage is already spoken by the label), so this is
-   hover-only. */
-.statusIconWrap::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + var(--space-8));
-  left: 50%;
-  transform: translateX(-50%) translateY(var(--space-4));
-  width: max-content;
-  max-width: 11rem;
-  padding: var(--space-4) var(--space-8);
-  background-color: var(--color-text);
-  color: var(--color-surface);
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  text-align: center;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-elevated);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-base) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard);
-  z-index: 2;
-}
-
-.statusIconWrap:hover::after {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Pin the first/last tooltips to the stepper's edge so they don't spill out of
-   the card on narrow screens. */
-.statusStep:first-child .statusIconWrap::after {
-  left: 0;
-  transform: translateY(var(--space-4));
-}
-.statusStep:first-child .statusIconWrap:hover::after {
-  transform: translateY(0);
-}
-.statusStep:last-child .statusIconWrap::after {
-  left: auto;
-  right: 0;
-  transform: translateY(var(--space-4));
-}
-.statusStep:last-child .statusIconWrap:hover::after {
-  transform: translateY(0);
-}
-
-.statusStep.is-active .statusIcon {
-  opacity: 1;
-  filter: none;
-}
-
-/* The current stage pops: slightly larger + a soft primary glow. */
 .statusStep.is-current .statusIcon {
-  transform: scale(1.35);
-  filter: drop-shadow(0 0 4px var(--color-primary));
+  animation: statusPop var(--duration-slow) var(--ease-standard);
 }
 
-.statusProgressLabel {
+.statusLabel {
+  font-size: var(--text-xs);
+}
+
+.statusStep.is-current .statusLabel {
+  font-weight: 600;
+}
+
+/* The track between two steps, with the fill laid over it. */
+.statusConnector {
+  position: relative;
+  background-color: var(--color-border);
+}
+
+.statusConnectorFill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-primary);
+}
+
+/* Compact: one row of icons, the current label on its own line below. */
+.statusProgress--compact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-bottom: var(--space-24);
+}
+
+.statusProgress--compact .statusStep {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.statusProgress--compact .statusStep:last-child {
+  flex: 0 0 auto;
+}
+
+.statusProgress--compact .statusConnector {
+  flex: 1;
+  height: 2px;
+}
+
+.statusProgress--compact .statusConnectorFill {
+  transform-origin: left;
+  animation: statusFillX var(--duration-slow) var(--ease-standard);
+}
+
+/* Anchored to the list (the items are not positioned), so it spans its width. */
+.statusProgress--compact .statusStep.is-current .statusLabel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  text-align: center;
+}
+
+/* Vertical: icon column with the connector under each icon, text beside it. */
+.statusProgress--vertical {
+  flex: none;
+}
+
+.statusProgress--vertical .statusStep {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  column-gap: var(--space-12);
+  align-items: center;
+}
+
+.statusProgress--vertical .statusConnector {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
+  align-self: stretch;
+  width: 2px;
+  min-height: var(--space-16);
+}
+
+.statusProgress--vertical .statusConnectorFill {
+  transform-origin: top;
+  animation: statusFillY var(--duration-slow) var(--ease-standard);
+}
+
+.statusDescription {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  padding-bottom: var(--space-8);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+@keyframes statusFillX {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes statusFillY {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes statusPop {
+  from {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1632,7 +1660,8 @@
   display: flex;
   gap: var(--space-12);
   overflow-x: auto;
-  padding: var(--space-8) var(--space-48);
+  /* Vertical room so the card shadows are not clipped by the scroller. */
+  padding: var(--space-8) var(--space-48) var(--space-24);
 }
 
 /* The loading twin: same gaps, static, no scroll and no arrow reserve. */
@@ -1659,13 +1688,15 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--shadow-card);
   transition: border-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-base) var(--ease-standard);
+    box-shadow var(--duration-base) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
 .suggestedCard:hover {
   border-color: var(--color-primary);
-  box-shadow: 1px 1px 10px var(--color-hover-primary);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .suggestedCard:active {
@@ -1729,11 +1760,6 @@
 .suggestedArrow svg {
   width: 1.25rem;
   height: 1.25rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .suggestedArrow--prev {
@@ -1963,6 +1989,10 @@
   min-width: 0;
 }
 
+.sectionToolbar + .fieldHint {
+  color: var(--color-neutral-text);
+}
+
 .userName {
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1971,7 +2001,7 @@
 
 .userMeta {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-neutral-text);
   overflow-wrap: anywhere;
 }
 
@@ -1987,4 +2017,74 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+/* ---------------------------------------------------------------------- */
+/* Key figures — total paid and amount owed, at most two per view         */
+/* ---------------------------------------------------------------------- */
+.keyFigures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16) var(--space-32);
+  margin: var(--space-12) 0;
+}
+
+.keyFigure {
+  min-width: 0;
+}
+
+.keyFigure dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.keyFigure dd {
+  margin: 0;
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: var(--leading-heading);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Payment confirmation                                                   */
+/* ---------------------------------------------------------------------- */
+.paymentConfirmation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-sm);
+  color: var(--color-success-text);
+  animation: riseIn var(--duration-slow) var(--ease-standard);
+}
+
+.paymentsSection .banner {
+  margin-bottom: var(--space-12);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Card tap — tappable cards only                                         */
+/* ---------------------------------------------------------------------- */
+.card.productCard:active,
+.card.articleCard:active,
+.card.purchaseCard:active,
+.suggestedCard:active {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.productCard:active,
+  .card.articleCard:active,
+  .card.purchaseCard:active,
+  .suggestedCard:active {
+    scale: none;
+  }
+
+  .statusStep.is-current .statusIcon,
+  .statusProgress .statusConnectorFill,
+  .paymentConfirmation {
+    animation: none;
+  }
 }

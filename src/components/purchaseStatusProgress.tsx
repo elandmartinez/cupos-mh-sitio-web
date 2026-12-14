@@ -1,20 +1,25 @@
+import { MapPin, Package, PackageCheck, Plane, Truck, Warehouse } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { PurchaseStatus } from '../repositories/clientsPurchasesRepository';
 
 const STATUS_STEPS = [
-  { status: 'shipping_to_locker_abroad', icon: '/purchase-status-icons/shipping-to-locker-icon.png', descKey: 'purchases.statusShippingToLockerAbroadDesc' },
-  { status: 'at_locker_abroad', icon: '/purchase-status-icons/locker-icon.png', descKey: 'purchases.statusAtLockerAbroadDesc' },
-  { status: 'shipping_to_colombia', icon: '/purchase-status-icons/shipping-plane.png', descKey: 'purchases.statusShippingToColombiaDesc' },
-  { status: 'at_colombia', icon: '/purchase-status-icons/at-colombia-icon.png', descKey: 'purchases.statusAtColombiaDesc' },
-  { status: 'shipping_to_client', icon: '/purchase-status-icons/shipping-to-client-icon.png', descKey: 'purchases.statusShippingToClientDesc' },
-  { status: 'product_delivered_to_customer', icon: '/purchase-status-icons/package-delivered-to-client-icon.png', descKey: 'purchases.statusProductDeliveredDesc' },
+  { status: 'shipping_to_locker_abroad', Icon: Package, descKey: 'purchases.statusShippingToLockerAbroadDesc' },
+  { status: 'at_locker_abroad', Icon: Warehouse, descKey: 'purchases.statusAtLockerAbroadDesc' },
+  { status: 'shipping_to_colombia', Icon: Plane, descKey: 'purchases.statusShippingToColombiaDesc' },
+  { status: 'at_colombia', Icon: MapPin, descKey: 'purchases.statusAtColombiaDesc' },
+  { status: 'shipping_to_client', Icon: Truck, descKey: 'purchases.statusShippingToClientDesc' },
+  { status: 'product_delivered_to_customer', Icon: PackageCheck, descKey: 'purchases.statusProductDeliveredDesc' },
 ] as const;
 
-/** Translate one status to its label key result, handling the legacy rename. */
-function statusText(status: string | null, t: TFunction): string | null {
-  const s = status === 'shipping_to_you' ? 'shipping_to_client' : status; // legacy rename
-  switch (s) {
+/** Legacy rows (pre-migration) may still carry `shipping_to_you`. */
+function normalize(status: string | null): string | null {
+  return status === 'shipping_to_you' ? 'shipping_to_client' : status;
+}
+
+/** The label of one status, or null when unknown (`null`, legacy `bought`). */
+export function statusText(status: string | null, t: TFunction): string | null {
+  switch (normalize(status)) {
     case 'shipping_to_locker_abroad': return t('purchases.statusShippingToLockerAbroad');
     case 'at_locker_abroad': return t('purchases.statusAtLockerAbroad');
     case 'shipping_to_colombia': return t('purchases.statusShippingToColombia');
@@ -27,36 +32,45 @@ function statusText(status: string | null, t: TFunction): string | null {
 
 interface PurchaseStatusProgressProps {
   status: PurchaseStatus | null;
+  /** `vertical` for detail dialogs, `compact` for list cards. */
+  variant?: 'vertical' | 'compact';
 }
 
-export default function PurchaseStatusProgress({ status }: PurchaseStatusProgressProps) {
+/**
+ * The shipping lifecycle as an ordered list. Every step keeps a text label (in
+ * `compact` only the current one is visible) and the current step carries
+ * `aria-current="step"`; the icons are decorative.
+ */
+export default function PurchaseStatusProgress({ status, variant = 'compact' }: PurchaseStatusProgressProps) {
   const { t } = useTranslation();
-  // Legacy rows (pre-migration) may still carry `shipping_to_you`; normalise it.
-  // The cast widens `PurchaseStatus | null` so the comparison can match that
-  // pre-migration value, which is not part of the current enum.
-  const normalized: string | null =
-    (status as string | null) === 'shipping_to_you' ? 'shipping_to_client' : status;
-  const currentIndex = STATUS_STEPS.findIndex((s) => s.status === normalized); // -1 when unknown/null/legacy `bought`
-  const label = statusText(status, t);
+  const normalized = normalize(status);
+  const currentIndex = STATUS_STEPS.findIndex((s) => s.status === normalized); // -1 when unknown
   return (
-    <div className="statusProgress">
-      {label && (
-        <p className="statusProgressLabel">
-          {t('purchases.packageStatus', { status: label })}
-        </p>
-      )}
-      <div className="statusSteps" aria-hidden="true">
-        {STATUS_STEPS.map((step, i) => (
-          <div
-            key={step.status}
-            className={`statusStep${i <= currentIndex ? ' is-active' : ''}${i === currentIndex ? ' is-current' : ''}`}
+    <ol className={`statusProgress statusProgress--${variant}`} aria-label={t('purchases.status')}>
+      {STATUS_STEPS.map(({ status: step, Icon, descKey }, i) => {
+        const isCurrent = i === currentIndex;
+        const isComplete = i < currentIndex;
+        return (
+          <li
+            key={step}
+            className={`statusStep${isComplete ? ' is-complete' : ''}${isCurrent ? ' is-current' : ''}`}
+            aria-current={isCurrent ? 'step' : undefined}
           >
-            <span className="statusIconWrap" data-tooltip={t(step.descKey)}>
-              <img className="statusIcon" src={step.icon} alt="" draggable={false} />
+            <Icon className="statusIcon" size={32} aria-hidden="true" />
+            <span className={variant === 'compact' && !isCurrent ? 'statusLabel visuallyHidden' : 'statusLabel'}>
+              {statusText(step, t)}
             </span>
-          </div>
-        ))}
-      </div>
-    </div>
+            {i < STATUS_STEPS.length - 1 && (
+              <span className="statusConnector" aria-hidden="true">
+                {isComplete && <span className="statusConnectorFill" />}
+              </span>
+            )}
+            {variant === 'vertical' && isCurrent && (
+              <span className="statusDescription">{t(descKey)}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

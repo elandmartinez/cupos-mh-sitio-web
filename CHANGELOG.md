@@ -5,6 +5,29 @@ today and `DESIGN.md` for how it looks; this file records the reasoning behind t
 that produced them. Newest entry first.
 
 ---
+## 2026-12-13 — Monster High design refresh
+
+**Why:** bring the code in line with the refreshed `DESIGN.md`: character on the
+header and sign-in, calm and legible forms and figures.
+
+- **Tokens:** `--color-page`, `--color-highlight(-subtle)`, `--shadow-card`,
+  `--shadow-card-hover`, violet `--shadow-elevated`; removed `--color-hover-primary`
+  and every `transition: all`.
+- **Icons:** new dependency `lucide-react`; removed `public/dollar-symbol.png`,
+  `public/edit-icon.png` and `public/purchase-status-icons/`.
+- **UI:** shipping tracker as an ordered list (vertical / compact), key figures for
+  paid and owed, tap feedback on tappable cards, tiled sign-in background.
+- **Also:** the extra-fee form now has the same saving / failed / partial handling;
+  customers see "Cargando tus compras…" instead of the sales wording; the logo has
+  square `width`/`height` and a 192px WebP copy (no layout shift, ~15 KB instead of
+  1.1 MB); violet scrim on the sign-in art; "Mis ventas" rows stay flat.
+- **Payments:** fixed `addPayment` errors being ignored (the form reset silently);
+  added saved / failed / saved-but-totals-failed messages and a saving state.
+- **Copy:** purchase status line on product cards, "N% of the order made", customer
+  empty state pointing to suggestions, fuller sale-row `aria-label`s, paid/total
+  shown once per row.
+
+---
 ## 2026-10-10 — ES/EN i18n, `ui/` primitives and lazily-loaded dialogs
 
 **Why:** two problems with the same root. Every user-facing string was a literal in

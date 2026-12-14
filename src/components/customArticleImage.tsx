@@ -1,3 +1,4 @@
+import { Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ImageSkeleton from './ui/imageSkeleton';
@@ -74,7 +75,9 @@ export default function CustomArticleImage({
         role="img"
         aria-label={t('common.imagePlaceholder')}
       >
-        <span className="imagePlaceholderIcon" aria-hidden="true">🖼</span>
+        <span className="imagePlaceholderIcon" aria-hidden="true">
+          <ImageIcon size={24} aria-hidden="true" />
+        </span>
         <span className="imagePlaceholderText">{t('common.imagePlaceholder')}</span>
       </div>
     );

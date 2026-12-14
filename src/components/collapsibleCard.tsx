@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useCollapsiblePanel } from '../hooks/useCollapsiblePanel';
 import type { ReactNode } from 'react';
@@ -68,7 +69,7 @@ export default function CollapsibleCard({
           <span className="collapsibleCardTitle">{title}</span>
           {meta != null && <span className="collapsibleCardMeta">{meta}</span>}
           <span className="collapsibleCardChevron" aria-hidden="true">
-            {isOpen ? '▲' : '▼'}
+            {isOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
           </span>
         </button>
 

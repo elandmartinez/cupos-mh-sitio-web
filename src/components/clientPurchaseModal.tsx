@@ -1,3 +1,4 @@
+import { CircleCheck, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePurchasePayments } from '../hooks/usePurchasePayments';
@@ -112,8 +113,14 @@ export default function ClientPurchaseModal({
   const [paymentFormOpen, setPaymentFormOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  // `partial`: the payment row was saved but the purchase totals were not.
+  const [paymentResult, setPaymentResult] = useState<'saved' | 'partial' | 'failed' | null>(null);
+  const [paymentSaving, setPaymentSaving] = useState(false);
   const [extraFeeFormOpen, setExtraFeeFormOpen] = useState(false);
   const [extraFeeAmount, setExtraFeeAmount] = useState(0);
+  const [extraFeeSaving, setExtraFeeSaving] = useState(false);
+  // Same meaning as `paymentResult`, minus the success confirmation.
+  const [extraFeeResult, setExtraFeeResult] = useState<'partial' | 'failed' | null>(null);
 
   const deletePurchaseDialog = usePresent<ClientPurchase>();
   const deletePaymentDialog = usePresent<PurchasePayment>();
@@ -204,31 +211,52 @@ export default function ClientPurchaseModal({
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPurchase) return;
+    if (!currentPurchase || paymentSaving) return;
+    setPaymentResult(null);
     const remaining = totalOwed - (currentPurchase.amount_paid_so_far ?? 0);
     if (paymentAmount > remaining) {
       setPaymentError(t('payments.exceedsBalance'));
       return;
     }
-    const { updatedPurchase } = await addPayment(
+    setPaymentSaving(true);
+    const { data, updatedPurchase, error: saveError } = await addPayment(
       { client_purchase_id: currentPurchase.id, amount: paymentAmount },
       currentPurchase.agreed_fees
     );
+    setPaymentSaving(false);
+    // Nothing was written: keep the form and its value for a retry.
+    if (!data) {
+      setPaymentResult('failed');
+      return;
+    }
     if (updatedPurchase) {
       setCurrentPurchase(updatedPurchase);
       applyPurchaseUpdate(updatedPurchase);
     }
+    // The row exists even when the totals failed, so the form is reset either
+    // way: a second submit would register the payment twice.
+    setPaymentResult(saveError ? 'partial' : 'saved');
     setPaymentAmount(0);
     setPaymentFormOpen(false);
   };
 
   const handleExtraFeeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPurchase) return;
-    const { updatedPurchase } = await addExtraFee(
+    if (!currentPurchase || extraFeeSaving) return;
+    setExtraFeeResult(null);
+    setExtraFeeSaving(true);
+    const { data, updatedPurchase, error: saveError } = await addExtraFee(
       { client_purchase_id: currentPurchase.id, amount: extraFeeAmount },
       currentPurchase.agreed_fees
     );
+    setExtraFeeSaving(false);
+    // Nothing was written: keep the form and its value for a retry.
+    if (!data) {
+      setExtraFeeResult('failed');
+      return;
+    }
+    // The row exists even when the totals failed, so reset either way.
+    if (saveError) setExtraFeeResult('partial');
     if (updatedPurchase) {
       setCurrentPurchase(updatedPurchase);
       applyPurchaseUpdate(updatedPurchase);
@@ -239,6 +267,7 @@ export default function ClientPurchaseModal({
 
   const handleDeletePayment = async (payment: PurchasePayment) => {
     if (!currentPurchase) return;
+    setPaymentResult(null);
     const { updatedPurchase } = await deletePayment(payment, currentPurchase.agreed_fees);
     if (updatedPurchase) {
       setCurrentPurchase(updatedPurchase);
@@ -306,7 +335,7 @@ export default function ClientPurchaseModal({
             aria-label={t('common.close')}
             onClick={onClose}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </Button>
         </div>
 
@@ -411,7 +440,7 @@ export default function ClientPurchaseModal({
             </select>
           </div>
 
-          <PurchaseStatusProgress status={form.status} />
+          <PurchaseStatusProgress status={form.status} variant="vertical" />
 
           <div className="fieldGroup">
             <label className="label" htmlFor={`${titleId}-profile`}>
@@ -481,13 +510,44 @@ export default function ClientPurchaseModal({
                 <div className="purchaseProgressBar">
                   <div className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
                 </div>
-                <div className="purchaseProgressLabel">
-                  {formatCurrency(currentPurchase.amount_paid_so_far)} / {formatCurrency(totalOwed)}
-                </div>
               </div>
+
+              <dl className="keyFigures">
+                <div className="keyFigure">
+                  <dt>{t('figures.paid')}</dt>
+                  <dd>{formatCurrency(currentPurchase.amount_paid_so_far ?? 0)}</dd>
+                </div>
+                <div className="keyFigure">
+                  <dt>{t('figures.owed')}</dt>
+                  <dd>
+                    {formatCurrency(
+                      Math.max(0, totalOwed - (currentPurchase.amount_paid_so_far ?? 0))
+                    )}
+                  </dd>
+                </div>
+              </dl>
 
               <section className="financeSubSection">
                 <h3 className="financeSectionTitle">{t('payments.sectionTitle')}</h3>
+
+                {/* Always mounted, so the confirmation is announced. */}
+                <div aria-live="polite">
+                  {paymentResult === 'saved' && (
+                    <p className="paymentConfirmation">
+                      <CircleCheck size={20} aria-hidden="true" />
+                      {t('payments.saved')}
+                    </p>
+                  )}
+                </div>
+                {(paymentResult === 'failed' || paymentResult === 'partial') && (
+                  <div className="banner banner--danger" role="alert">
+                    <p>
+                      {paymentResult === 'failed'
+                        ? t('payments.saveFailed')
+                        : t('payments.totalsFailed')}
+                    </p>
+                  </div>
+                )}
 
                 {paymentFormOpen ? (
                   <form onSubmit={handlePaymentSubmit} className="paymentForm">
@@ -517,11 +577,20 @@ export default function ClientPurchaseModal({
                       )}
                     </div>
                     <div className="buttonGroup">
-                      <Button variant="secondary" onClick={() => setPaymentFormOpen(false)}>
+                      <Button
+                        variant="secondary"
+                        disabled={paymentSaving}
+                        onClick={() => setPaymentFormOpen(false)}
+                      >
                         {t('common.cancel')}
                       </Button>
-                      <Button variant="primary" type="submit" style={{marginBottom: '15px'}}>
-                        {t('payments.add')}
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        loading={paymentSaving}
+                        style={{marginBottom: '15px'}}
+                      >
+                        {paymentSaving ? t('payments.saving') : t('payments.add')}
                       </Button>
                     </div>
                   </form>
@@ -529,7 +598,10 @@ export default function ClientPurchaseModal({
                   <Button
                     variant="secondary"
                     className="financeAddBtn"
-                    onClick={() => setPaymentFormOpen(true)}
+                    onClick={() => {
+                      setPaymentResult(null);
+                      setPaymentFormOpen(true);
+                    }}
                     style={{marginBottom: '15px'}}
                   >
                     {t('payments.add')}
@@ -549,7 +621,7 @@ export default function ClientPurchaseModal({
                           className="rowRemoveBtn"
                           aria-label={t('payments.removeAria')}
                         >
-                          ×
+                          <X size={20} aria-hidden="true" />
                         </Button>
                       </li>
                     ))}
@@ -559,6 +631,16 @@ export default function ClientPurchaseModal({
 
               <section className="financeSubSection">
                 <h3 className="financeSectionTitle">{t('extraFees.sectionTitle')}</h3>
+
+                {extraFeeResult && (
+                  <div className="banner banner--danger" role="alert">
+                    <p>
+                      {extraFeeResult === 'failed'
+                        ? t('extraFees.saveFailed')
+                        : t('extraFees.totalsFailed')}
+                    </p>
+                  </div>
+                )}
 
                 {extraFeeFormOpen ? (
                   <form onSubmit={handleExtraFeeSubmit} className="paymentForm">
@@ -582,11 +664,20 @@ export default function ClientPurchaseModal({
                       <p className="fieldHint">{t('extraFees.amountHint')}</p>
                     </div>
                     <div className="buttonGroup">
-                      <Button variant="secondary" onClick={() => setExtraFeeFormOpen(false)}>
+                      <Button
+                        variant="secondary"
+                        disabled={extraFeeSaving}
+                        onClick={() => setExtraFeeFormOpen(false)}
+                      >
                         {t('common.cancel')}
                       </Button>
-                      <Button variant="primary" type="submit" style={{ marginBottom: '15px' }}>
-                        {t('extraFees.add')}
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        loading={extraFeeSaving}
+                        style={{ marginBottom: '15px' }}
+                      >
+                        {extraFeeSaving ? t('payments.saving') : t('extraFees.add')}
                       </Button>
                     </div>
                   </form>
@@ -594,7 +685,10 @@ export default function ClientPurchaseModal({
                   <Button
                     variant="secondary"
                     className="financeAddBtn"
-                    onClick={() => setExtraFeeFormOpen(true)}
+                    onClick={() => {
+                      setExtraFeeResult(null);
+                      setExtraFeeFormOpen(true);
+                    }}
                     style={{ marginBottom: '15px' }}
                   >
                     {t('extraFees.add')}
@@ -614,7 +708,7 @@ export default function ClientPurchaseModal({
                           className="rowRemoveBtn"
                           aria-label={t('extraFees.removeAria')}
                         >
-                          ×
+                          <X size={20} aria-hidden="true" />
                         </Button>
                       </li>
                     ))}

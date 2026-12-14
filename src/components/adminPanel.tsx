@@ -1,3 +1,4 @@
+import { Ban, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminUsers } from '../hooks/useAdminUsers';
@@ -37,66 +38,6 @@ interface UserFieldErrors {
 /** A user's human label: name → email → id prefix. */
 function userLabel(user: AdminUser): string {
   return user.name || user.email || user.id.slice(0, 8);
-}
-
-/**
- * The row actions are icon-only (`.btnIcon` — see DESIGN.md §4): the label lives
- * in each button's `aria-label`/`title`, so the glyph below is decorative.
- * These inline 16px `fill="none"` SVGs match the stroke style used elsewhere
- * (`ui/fieldError.tsx`, `loginModal.tsx`) and are sized by `.btnIcon svg`.
- */
-function EditIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path
-        d="M11.3 2.6 13.4 4.7 6.4 11.7 3 13l1.3-3.4L11.3 2.6Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M10.4 3.5 12.5 5.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function EnableIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path
-        d="M3 8.5 6.5 12 13 4.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function DisableIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M3.8 3.8 12.2 12.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-      <path d="M2.5 4.5h11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M6.5 2.5h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path
-        d="M5.5 4.5v8a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-8"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M6.5 7.5v3M9.5 7.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 /**
@@ -278,7 +219,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
             title={t('adminPanel.emptyTitle')}
             body={t('adminPanel.emptyBody')}
             action={
-              <Button variant="primary" icon="+" onClick={openCreate} aria-haspopup="dialog">
+              <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={openCreate} aria-haspopup="dialog">
                 {t('adminPanel.new')}
               </Button>
             }
@@ -302,7 +243,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
               </div>
 
               <div className="pageHeaderActions">
-                <Button variant="primary" icon="+" onClick={openCreate} aria-haspopup="dialog">
+                <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={openCreate} aria-haspopup="dialog">
                   {t('adminPanel.new')}
                 </Button>
               </div>
@@ -341,7 +282,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
                         aria-label={t('common.edit')}
                         title={t('common.edit')}
                       >
-                        <EditIcon />
+                        <Pencil size={20} aria-hidden="true" />
                       </Button>
                       {user.disabled ? (
                         <Button
@@ -350,7 +291,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
                           aria-label={t('adminPanel.enable')}
                           title={t('adminPanel.enable')}
                         >
-                          <EnableIcon />
+                          <Check size={20} aria-hidden="true" />
                         </Button>
                       ) : (
                         <Button
@@ -360,7 +301,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
                           aria-label={t('adminPanel.disable')}
                           title={t('adminPanel.disable')}
                         >
-                          <DisableIcon />
+                          <Ban size={20} aria-hidden="true" />
                         </Button>
                       )}
                       <Button
@@ -371,7 +312,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
                         aria-label={t('adminPanel.deleteLabel')}
                         title={t('adminPanel.deleteLabel')}
                       >
-                        <DeleteIcon />
+                        <Trash2 size={20} aria-hidden="true" />
                       </Button>
                     </span>
                   </div>
@@ -404,7 +345,7 @@ export default function AdminPanel({ refreshToken = 0 }: { refreshToken?: number
               aria-label={t('common.close')}
               onClick={userDialog.close}
             >
-              ×
+              <X size={20} aria-hidden="true" />
             </Button>
           </div>
 

@@ -85,6 +85,12 @@ for a status. Violet stays the only primary action color.
 | `--color-info-text` / `-subtle` | `#1d4ed8` / `#eff6ff` |
 | `--color-neutral-text` / `-subtle` | `#334155` / `#f1f5f9` |
 
+**Muted text on the page background** uses `--color-neutral-text`, not
+`--color-text-muted`: `#64748b` on `--color-page` falls just short of AA (4.5:1).
+That covers the page subtitle, inactive tabs, section meta and chevrons, result
+counts, the pagination status and the user rows. Muted stays for text on white
+or `--color-surface-subtle`.
+
 `--color-money` is `#72b940` — a light dollar-bill green reserved for product
 price values (paired with the lucide dollar icon on the product card). At about
 2.4:1 on white it is below the WCAG text minimum, so it never carries a key
@@ -238,7 +244,7 @@ page background, so the cards or rows inside stay the only surface on screen
 (see "don't nest cards inside cards"). The whole row is the button — full-width,
 `min-height` 2.75rem (44px), `aria-expanded` + `aria-controls` — with the title
 (`--text-base`/600, tight tracking) left, an optional muted 12px `meta` summary
-right, and a muted `▲`/`▼` chevron as the affordance. Hover washes it to
+right, and a muted lucide `ChevronUp`/`ChevronDown` (16px) as the affordance. Hover washes it to
 `--color-surface-sunken`, active to `--color-border`, and `:focus-visible` is an
 **inset** 2px `--color-primary` ring (`outline-offset: -2px`) because an offset
 ring on an edge-to-edge row gets clipped.
@@ -257,13 +263,16 @@ swaps glyph rather than rotating; rotating it would need a second, competing
 motion. There is no `hidden`-flip flash, no collapse without animation, and
 `prefers-reduced-motion` skips straight to the end state.
 
-**Ledger rows** (`.saleRow`) — the read-only "Mis ventas" list is rows, not cards:
-hairline separators between entries (none after the last), a 12px gutter between
-the client block and the money block, no elevation, no hover. Client name is
-14px/600 ink over a 12px muted meta line; the money block is a right-aligned
-column — `pagado` in full-contrast ink with `de acordado` muted behind it, all in
-tabular figures, with the status badge beneath. It has to read as a ledger, so
-the numbers never move when the column changes.
+**Ledger rows** (`.saleRow`, "Mis ventas") — each sale is a tappable row (white,
+hairline border, `--radius-md`) that stays **flat**: no shadow and no scale.
+Hover only warms the border to the accent, inside `@media (hover: hover)`.
+Inside it reads as a ledger: client name 14px/600 ink over a 12px muted
+meta line; the money block is a right-aligned column — `pagado` in full-contrast
+ink with `de acordado` muted behind it, all in tabular figures, with the status
+badge beneath. The paid/total pair appears once; the progress bar below carries
+no repeated amounts. The row's accessible name states client, paid, total,
+status and shipping stage. Non-tappable rows (`.userRow`, `.paymentItem`) stay
+flat hairline rows: no shadow, hover or tap feedback.
 
 **Progress** (`.purchaseProgressBar` / `.purchaseProgressFill`) — 8px track, fill
 in `--color-primary`, accompanied by a `$paid / $agreed` label. Color alone never
@@ -274,9 +283,21 @@ carries payment status: the `Pagado` / `Pendiente` badge does.
 icons for UI actions or states. Decorative icons take `aria-hidden="true"`; an
 icon that is the only label needs `aria-label` on its control.
 
-**Shipping tracker** — the current step is pink (`--color-highlight`), completed
-steps violet, upcoming steps muted slate. Each step keeps its text label: color
-is never the only signal.
+**Shipping tracker** — an ordered list; the current step carries
+`aria-current="step"` and is pink (`--color-highlight`), completed steps violet,
+upcoming steps muted slate. Each step keeps its text label: color is never the
+only signal. Two variants: **vertical** in detail dialogs (every label visible,
+plus the current stage's description) and **compact** in list cards (icons and
+the current step's label; the other labels are visually hidden).
+
+**Key figures** (`.keyFigure`) — total paid and amount owed, in the customer
+purchase detail and the admin purchase modal. They replace the matching rows and
+the `paid / total` progress label, so each amount is shown once.
+
+**Payment confirmation** — shown only when the payment was saved. A failed save
+keeps the form and its value and raises a `role="alert"` banner; a saved payment
+whose totals update failed has its own alert telling the operator not to record
+it again (the form is cleared to prevent a duplicate).
 
 **Badges** (`.badge` + modifiers) — pill, 12px/500, status only, never
 clickable or navigational: `--primary` (accent tint), `--success`, `--warning`,
@@ -351,9 +372,9 @@ levels, all tinted violet (`rgba(82, 46, 147, …)`), never gray-black.
 
 | Token | Use |
 | --- | --- |
-| `--shadow-card` | Cards at rest. |
-| `--shadow-card-hover` | Actionable cards on hover. |
-| `--shadow-elevated` | Modals, popovers and other floating UI. |
+| `--shadow-card` | Cards at rest: `0 1px 2px rgba(82,46,147,.08), 0 2px 8px rgba(82,46,147,.06)`. |
+| `--shadow-card-hover` | Actionable cards on hover: `0 8px 24px rgba(82,46,147,.14)`. |
+| `--shadow-elevated` | Modals, popovers and other floating UI: `0 12px 32px rgba(82,46,147,.18), 0 4px 8px rgba(82,46,147,.1)` — always stronger than hover. |
 | `--overlay-backdrop` | Modal backdrop — `rgba(15, 23, 42, 0.5)`. |
 | `--focus-ring` | 2px `--color-primary` ring at 2px offset. |
 
@@ -381,7 +402,7 @@ leaving should get out of the way.
 | Shipping progress | The track fills and the active step pops in, over `--duration-slow`. |
 | Payment confirmation | A check and message appear after a saved payment, over `--duration-slow`, in an `aria-live="polite"` region. |
 
-All three are disabled under `prefers-reduced-motion: reduce`; the end state
+Card tap applies to tappable cards only. All three are disabled under `prefers-reduced-motion: reduce`; the end state
 (including the confirmation message) still shows.
 
 Two rules keep it honest. **Motion never moves the thing you are reading** —
@@ -403,8 +424,9 @@ that value written down a second time — **change one, change the other.**
   calm.
 - Use `lucide-react` for every UI icon.
 - Use `/monster-high-background.jpg` (already in `public/`) as the sign-in
-  background, with the form on an opaque white card so text contrast never
-  depends on the artwork.
+  background under a flat violet scrim (`--overlay-signin`,
+  `rgba(82,46,147,.78)`), with the form on an opaque white card so text contrast
+  never depends on the artwork.
 - Give every interactive element a visible `:focus-visible` ring.
 - Make destructive actions confirm first (they do: `confirmModal.tsx`).
 - Show money with `formatCurrency()` (`Intl.NumberFormat`, no symbol)

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from '../hooks/useFormatters';
 import { useProductImages } from '../hooks/useProductImages';
 import ProductImage from './productImage';
-import PurchaseStatusProgress from './purchaseStatusProgress';
+import PurchaseStatusProgress, { statusText } from './purchaseStatusProgress';
 import EmptyState from './emptyState';
 import { SkeletonList } from './ui';
 import type { ClientPurchaseWithProduct } from '../hooks/useClientPurchases';
@@ -97,6 +97,8 @@ export default function SalesSection({
           ? Math.min(100, Math.round(((purchase.amount_paid_so_far || 0) / totalOwed) * 100))
           : 0;
 
+        const shipping = statusText(purchase.status, t);
+
         return (
           <li key={purchase.id} className="salesListItem">
             <div
@@ -106,9 +108,17 @@ export default function SalesSection({
               onClick={() => onOpenPurchase(purchase)}
               onKeyDown={activateOnEnterOrSpace}
               aria-haspopup="dialog"
-              aria-label={t('sales.editAria', {
-                name: purchase.client_name || t('common.unnamedClient'),
-              })}
+              aria-label={[
+                t('sales.editAria', {
+                  name: purchase.client_name || t('common.unnamedClient'),
+                  paid: formatCurrency(purchase.amount_paid_so_far),
+                  total: formatCurrency(totalOwed),
+                  status: isFullyPaid ? t('purchases.paid') : t('purchases.pending'),
+                }),
+                shipping && t('purchases.packageStatus', { status: shipping }),
+              ]
+                .filter(Boolean)
+                .join('. ')}
             >
               {purchase.product && (
                 <div className="saleMedia">
@@ -144,7 +154,7 @@ export default function SalesSection({
                 <div className="saleProgress" aria-hidden="true">
                   <div className="articleProgress">
                     <p className="progressTitle">
-                      {t('customOrders.paymentProgress')} · {formatCurrency(purchase.amount_paid_so_far)} / {formatCurrency(totalOwed)}
+                      {t('customOrders.paymentProgress')}
                     </p>
                     <span className="purchaseProgressBar">
                       <span className="purchaseProgressFill" style={{ width: `${progressPct}%` }} />
@@ -152,7 +162,7 @@ export default function SalesSection({
                   </div>
                 </div>
 
-                <PurchaseStatusProgress status={purchase.status} />
+                <PurchaseStatusProgress status={purchase.status} variant="compact" />
               </div>
             </div>
           </li>

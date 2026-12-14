@@ -1,3 +1,4 @@
+import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from './modal';
 import CustomArticleImage from './customArticleImage';
@@ -49,7 +50,7 @@ export default function CustomArticleDetailModal({
             aria-label={t('common.edit')}
             aria-haspopup="dialog"
           >
-            <img src="/edit-icon.png" alt="" />
+            <Pencil size={20} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -57,7 +58,7 @@ export default function CustomArticleDetailModal({
             className="btnIcon btnClose"
             aria-label={t('common.close')}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
       </div>

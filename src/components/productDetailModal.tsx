@@ -1,3 +1,4 @@
+import { Pencil, ShoppingBag, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Modal from './modal';
 import Button from './button';
@@ -61,7 +62,7 @@ export default function ProductDetailModal({
             aria-label={t('common.edit')}
             aria-haspopup="dialog"
           >
-            <img src="/edit-icon.png" alt="" />
+            <Pencil size={20} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -69,7 +70,7 @@ export default function ProductDetailModal({
             className="btnIcon btnClose"
             aria-label={t('common.close')}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -104,7 +105,13 @@ export default function ProductDetailModal({
 
           <div className="productDetailEntry">
             <dt className="productDetailLabel">{t('products.detailRelease')}</dt>
-            <dd className="productDetailValue">{product.release_date || t('common.notAvailable')}</dd>
+            <dd className="productDetailValue">
+              {product.release_date ? (
+                <span className="badge badge--highlight">{product.release_date}</span>
+              ) : (
+                t('common.notAvailable')
+              )}
+            </dd>
           </div>
 
           <div className="productDetailEntry">
@@ -130,8 +137,9 @@ export default function ProductDetailModal({
           className="productDetailPrimary"
           onClick={() => onOpenPurchases(product)}
           aria-haspopup="dialog"
+          icon={<ShoppingBag size={16} aria-hidden="true" />}
         >
-          <span aria-hidden="true">🛍️</span> {t('products.openPurchases')}
+          {t('products.openPurchases')}
           {/* A bare count in brackets — punctuation and a numeral, so there is
               nothing here for the translators to see. */}
           {purchaseCount > 0 ? ` (${purchaseCount})` : ''}

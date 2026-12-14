@@ -1,3 +1,4 @@
+import { DollarSign, Plus, RefreshCw, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { activateOnEnterOrSpace } from '../helpers/keyboard';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ import CustomArticlesSection from './customArticlesSection';
 import AdminPanel from './adminPanel';
 import EmptyState from './emptyState';
 import { DateInput, LanguageSwitch, Pagination, SkeletonCard, SkeletonCardGrid } from './ui';
-import monsterHighLogo from "../../public/monster-high-logo.png";
+import monsterHighLogo from "../../public/monster-high-logo-192.webp";
 
 import type { Product, CreateProductInput } from "../hooks/useProducts"
 import type { CreateClientPurchaseInput, ClientPurchaseWithProduct } from "../hooks/useClientPurchases"
@@ -356,8 +357,8 @@ export default function Dashboard() {
           src={monsterHighLogo.src}
           alt="Monster High"
           className="topBarLogo"
-          width="300"
-          height="203"
+          width="192"
+          height="192"
         />
         <span className="userEmail" title={user?.email ?? undefined}>
           {user?.email}
@@ -442,7 +443,7 @@ export default function Dashboard() {
               aria-label={t('nav.refreshProductsAria')}
               title={t('nav.refresh')}
             >
-              <span aria-hidden="true">⟳</span>
+              <RefreshCw size={20} aria-hidden="true" />
             </button>
           </div>
 
@@ -476,7 +477,7 @@ export default function Dashboard() {
                       className="btnPrimary"
                       aria-haspopup="dialog"
                     >
-                      <span aria-hidden="true">+</span> {t('products.new')}
+                      <Plus size={16} aria-hidden="true" /> {t('products.new')}
                     </button>
                   }
                 />
@@ -489,12 +490,18 @@ export default function Dashboard() {
                       className="btnPrimary"
                       aria-haspopup="dialog"
                     >
-                      <span aria-hidden="true">+</span> {t('products.new')}
+                      <Plus size={16} aria-hidden="true" /> {t('products.new')}
                     </button>
                   </div>
                   <div className="productsGrid">
                     {products.map((product) => {
-                      const productPurchases = purchasesByProduct[product.id] || [];
+                      // No key yet (or a fetch in flight) means "not known", so
+                      // the card claims nothing about purchases until then.
+                      const loadedPurchases =
+                        purchasesLoading || purchasesError
+                          ? undefined
+                          : purchasesByProduct[product.id];
+                      const awaiting = loadedPurchases?.filter((p) => !p.is_fully_paid).length ?? 0;
                       // The card carries no controls: it is one tap target that opens
                       // the product's dialog, which is where every action lives. It is
                       // a semantic container with `role="button"` (a real <button>
@@ -524,18 +531,25 @@ export default function Dashboard() {
                             )}
                             <div className="productCardMeta">
                               <p className="productValue">
-                                <img
-                                  src="/dollar-symbol.png"
-                                  alt=""
-                                  aria-hidden="true"
-                                  className="productValueIcon"
-                                />
+                                <DollarSign size={16} aria-hidden="true" className="productValueIcon" />
+                                <span className="visuallyHidden">{t('products.value')}</span>
                                 {formatCurrency(product.value)}
                               </p>
-                              <p className="productPurchases">
-                                {t('products.purchasesCount', { count: productPurchases.length })}
-                              </p>
+                              {loadedPurchases && (
+                                <p className="productPurchases">
+                                  {t('products.purchasesCount', { count: loadedPurchases.length })}
+                                </p>
+                              )}
                             </div>
+                            {loadedPurchases && (
+                              <p className="productStatusLine">
+                                {loadedPurchases.length === 0
+                                  ? t('products.statusNone')
+                                  : awaiting > 0
+                                    ? t('products.statusAwaiting', { count: awaiting })
+                                    : t('products.statusAllPaid')}
+                              </p>
+                            )}
                             <p className="productStock">
                               {t('products.stockCount', { count: product.stock ?? 0 })}
                             </p>
@@ -577,7 +591,7 @@ export default function Dashboard() {
               aria-label={t('nav.refreshOrdersAria')}
               title={t('nav.refresh')}
             >
-              <span aria-hidden="true">⟳</span>
+              <RefreshCw size={20} aria-hidden="true" />
             </button>
           </div>
           <CustomArticlesSection refreshToken={ordersRefreshToken} />
@@ -598,7 +612,7 @@ export default function Dashboard() {
               aria-label={t('nav.refreshAdminAria')}
               title={t('nav.refresh')}
             >
-              <span aria-hidden="true">⟳</span>
+              <RefreshCw size={20} aria-hidden="true" />
             </button>
           </div>
           <AdminPanel refreshToken={adminRefreshToken} />
@@ -641,7 +655,7 @@ export default function Dashboard() {
                 className="btnIcon btnClose"
                 aria-label={t('products.closeFormAria')}
               >
-                ×
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -749,7 +763,7 @@ export default function Dashboard() {
                           className="imageRemoveBtn"
                           aria-label={t('products.removeCurrentImageAria')}
                         >
-                          ×
+                          <X size={16} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -765,7 +779,7 @@ export default function Dashboard() {
                           className="imageRemoveBtn"
                           aria-label={t('products.discardSelectedImageAria')}
                         >
-                          ×
+                          <X size={16} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
