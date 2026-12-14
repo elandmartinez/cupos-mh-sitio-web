@@ -132,7 +132,7 @@ cupos-sitio-web/
 ├── public/                 # served as-is at the site root
 │   ├── monster-high-logo.png        # original artwork (1254x1254), not loaded by the app
 │   ├── monster-high-logo-192.webp   # used by loginModal.tsx and both dashboards
-│   ├── monster-high-background.jpg  # tiled behind the sign-in screen
+│   ├── monster-high-background.jpg  # not used by the app
 │   ├── favicon.ico / favicon.svg
 └── src/
     ├── pages/              # routes (Astro)
@@ -832,7 +832,7 @@ no server. A build at the last documented commit produced `.vercel/output/` usin
 
 | Path | Contents |
 | :-- | :-- |
-| `.vercel/output/static/` | `index.html`, `dashboard/index.html`, `404.html`, `favicon.*`, the logos and sign-in background, and hashed `_astro/*` CSS/JS bundles. |
+| `.vercel/output/static/` | `index.html`, `dashboard/index.html`, `404.html`, `favicon.*`, the logos and background image, and hashed `_astro/*` CSS/JS bundles. |
 | `.vercel/output/config.json` | `handle: filesystem` → immutable `cache-control` for `/_astro/*` → a `404` fallback. No route targets a function. |
 | `.vercel/output/functions/` | **Does not exist.** This is the proof that no Serverless/Edge function is created. |
 | `.vercel/output/server/` | Empty directory emitted by the adapter; nothing is shipped from it. |
