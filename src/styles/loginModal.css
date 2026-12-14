@@ -19,12 +19,8 @@
   min-height: 100dvh;
   padding: max(var(--space-16), env(safe-area-inset-top)) var(--page-padding)
     max(var(--space-16), env(safe-area-inset-bottom));
-  /* The Monster High artwork: a small dark pattern, so it repeats, under a flat
-     violet scrim. Every piece of text sits on its own opaque white surface. */
-  background-color: var(--color-primary);
-  background-image: linear-gradient(var(--overlay-signin), var(--overlay-signin)),
-    url('/monster-high-background.jpg');
-  background-repeat: repeat;
+  /* Flat page tint; the white cards carry the content. */
+  background-color: var(--color-page);
 }
 
 /* Language switch, parked opposite the reading start so it never competes with

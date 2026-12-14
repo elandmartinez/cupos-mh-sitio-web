@@ -16,11 +16,11 @@ header and sign-in, calm and legible forms and figures.
 - **Icons:** new dependency `lucide-react`; removed `public/dollar-symbol.png`,
   `public/edit-icon.png` and `public/purchase-status-icons/`.
 - **UI:** shipping tracker as an ordered list (vertical / compact), key figures for
-  paid and owed, tap feedback on tappable cards, tiled sign-in background.
+  paid and owed, tap feedback on tappable cards, flat sign-in background.
 - **Also:** the extra-fee form now has the same saving / failed / partial handling;
   customers see "Cargando tus compras…" instead of the sales wording; the logo has
   square `width`/`height` and a 192px WebP copy (no layout shift, ~15 KB instead of
-  1.1 MB); violet scrim on the sign-in art; "Mis ventas" rows stay flat.
+  1.1 MB); "Mis ventas" rows stay flat.
 - **Follow-up:** deleting a payment or extra fee now shows a pending state and
   reports failures; `--color-money` darkened to `#47791f` (5.2:1 on white).
 - **Payments:** fixed `addPayment` errors being ignored (the form reset silently);

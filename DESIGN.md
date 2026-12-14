@@ -24,7 +24,7 @@ neutral on white cards over a very soft violet page.
 
 **Character where you arrive, calm where you work.** The header, the product
 cards and the sign-in screen carry Monster High personality (brand violet, pink
-details, the Monster High artwork). Forms and figures stay calm: white surfaces,
+details, the Monster High logo). Forms and figures stay calm: white surfaces,
 ink text, no decoration competing with a number or a field.
 
 Feel: *a calm ledger with a Monster High cover*. Not "SaaS gradient dashboard",
@@ -422,10 +422,9 @@ that value written down a second time — **change one, change the other.**
 - Keep character to the header, product cards and sign-in; keep forms and figures
   calm.
 - Use `lucide-react` for every UI icon.
-- Use `/monster-high-background.jpg` (already in `public/`) as the sign-in
-  background under a flat violet scrim (`--overlay-signin`,
-  `rgba(82,46,147,.78)`), with the form on an opaque white card so text contrast
-  never depends on the artwork.
+- Keep the sign-in background flat: `--color-page`, with white cards and
+  `--shadow-card`. No photo, scrim or gradient behind the form; its character
+  comes from the logo and the violet wordmark.
 - Give every interactive element a visible `:focus-visible` ring.
 - Make destructive actions confirm first (they do: `confirmModal.tsx`).
 - Show money with `formatCurrency()` (`Intl.NumberFormat`, no symbol)
